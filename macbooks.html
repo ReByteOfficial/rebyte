@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/x-icon" href="./favicon.ico">
+<link rel="shortcut icon" type="image/x-icon" href="./favicon.ico">
+<title>Stock | ReByte</title>
+<meta name="description" content="ReByte current stock — refurbished laptops, MacBooks, iMacs, desktops and tablets. Priced in AUD.">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root {
+    --aqua: #00f0ff;
+    --pink: #ff0080;
+    --ink: #f5f7fb;
+    --muted: #9aa3b2;
+    --bg-1: #0b0f1a;
+    --bg-2: #101622;
+    --glass: rgba(255, 255, 255, .055);
+    --glass-border: rgba(255, 255, 255, .14);
+    --glass-border-strong: rgba(255, 255, 255, .26);
+    --radius-lg: 34px;
+    --radius-md: 22px;
+    --radius-sm: 14px;
+    --ease: cubic-bezier(.22, 1, .36, 1);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(1200px 700px at 12% -10%, rgba(0, 240, 255, .10), transparent 60%),
+      radial-gradient(1000px 600px at 92% 8%, rgba(255, 0, 128, .09), transparent 60%),
+      radial-gradient(900px 700px at 50% 110%, rgba(120, 90, 255, .08), transparent 60%),
+      linear-gradient(180deg, var(--bg-1), var(--bg-2));
+    background-attachment: fixed;
+    min-height: 100vh;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; cursor: pointer; }
+
+  #webgl-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; opacity: .55; }
+  .field { position: fixed; border-radius: 50%; filter: blur(110px); pointer-events: none; z-index: 0; mix-blend-mode: screen; }
+  .field.f1 { width: 520px; height: 520px; left: -140px; top: -60px; background: radial-gradient(circle, rgba(0,240,255,.35), transparent 68%); animation: drift1 22s ease-in-out infinite alternate; }
+  .field.f2 { width: 560px; height: 560px; right: -180px; top: 30%; background: radial-gradient(circle, rgba(255,0,128,.32), transparent 68%); animation: drift2 26s ease-in-out infinite alternate; }
+  .field.f3 { width: 420px; height: 420px; left: 35%; bottom: -180px; background: radial-gradient(circle, rgba(120,90,255,.28), transparent 68%); animation: drift3 20s ease-in-out infinite alternate; }
+  @keyframes drift1 { to { transform: translate(80px, 60px) scale(1.15); } }
+  @keyframes drift2 { to { transform: translate(-70px, 50px) scale(1.1); } }
+  @keyframes drift3 { to { transform: translate(60px, -50px) scale(1.2); } }
+
+  .container { position: relative; z-index: 2; max-width: 1180px; margin: 0 auto; padding: 1.75rem 1.4rem 4rem; animation: pageIn .9s var(--ease) both; }
+  @keyframes pageIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+
+  .liquid {
+    position: relative;
+    background: var(--glass);
+    backdrop-filter: blur(26px) saturate(180%);
+    -webkit-backdrop-filter: blur(26px) saturate(180%);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 1px 0 rgba(255,255,255,.35) inset, 0 -1px 0 rgba(255,255,255,.06) inset, 0 24px 60px rgba(0,0,0,.45);
+    overflow: hidden;
+    isolation: isolate;
+  }
+  .liquid > .blob { position: absolute; border-radius: 50%; filter: blur(46px); opacity: .5; z-index: 0; pointer-events: none; will-change: transform; }
+  .liquid > .blob.b-a { width: 240px; height: 240px; background: radial-gradient(circle, rgba(0,240,255,.42), transparent 65%); top: -70px; left: -50px; animation: blobA 14s ease-in-out infinite alternate; }
+  .liquid > .blob.b-p { width: 260px; height: 260px; background: radial-gradient(circle, rgba(255,0,128,.38), transparent 65%); bottom: -90px; right: -60px; animation: blobP 17s ease-in-out infinite alternate; }
+  @keyframes blobA { to { transform: translate(40px, 30px) scale(1.15) rotate(20deg); } }
+  @keyframes blobP { to { transform: translate(-40px, -30px) scale(1.1) rotate(-18deg); } }
+  .liquid > * { position: relative; z-index: 1; }
+
+  /* header */
+  .header-wrap { position: sticky; top: 1.1rem; z-index: 50; margin-bottom: 1.8rem; }
+  header.bar {
+    display: flex; align-items: center; gap: 1rem;
+    padding: .7rem .9rem .7rem 1.2rem; border-radius: 999px;
+    background: rgba(255,255,255,.06); backdrop-filter: blur(30px) saturate(180%); -webkit-backdrop-filter: blur(30px) saturate(180%);
+    border: 1px solid var(--glass-border);
+    box-shadow: 0 1px 0 rgba(255,255,255,.4) inset, 0 18px 40px rgba(0,0,0,.4);
+  }
+  .brand { display: flex; align-items: center; gap: .55rem; font-weight: 800; font-size: 1.08rem; letter-spacing: -.01em; }
+  .brand-dot { width: 30px; height: 30px; border-radius: 10px; background: linear-gradient(135deg, var(--aqua), var(--pink)); box-shadow: 0 6px 18px rgba(0,240,255,.35); display: grid; place-items: center; font-weight: 900; font-size: .85rem; color: #04121a; }
+  nav.links { margin-left: auto; display: flex; gap: .25rem; align-items: center; }
+  nav.links a { padding: .5rem .9rem; border-radius: 999px; font-size: .88rem; font-weight: 600; color: var(--muted); transition: color .25s, background .25s; }
+  nav.links a:hover, nav.links a.active { color: #fff; background: rgba(255,255,255,.08); }
+  .watch-pill {
+    display: inline-flex; align-items: center; gap: .4rem;
+    padding: .5rem .9rem; border-radius: 999px; font-size: .84rem; font-weight: 700;
+    color: var(--ink); background: rgba(255,255,255,.06); border: 1px solid var(--glass-border-strong);
+    transition: transform .35s var(--spring), background .3s;
+  }
+  .watch-pill:hover { transform: translateY(-2px); background: rgba(255,255,255,.1); }
+  .watch-pill .count { background: var(--pink); color: #fff; border-radius: 999px; min-width: 20px; height: 20px; padding: 0 6px; display: inline-grid; place-items: center; font-size: .72rem; }
+
+  /* page head */
+  .page-head { text-align: center; margin: 2.6rem 0 1.6rem; }
+  .page-head h1 { font-size: clamp(2rem, 4.5vw, 3rem); font-weight: 900; letter-spacing: -1.5px; line-height: 1.05; }
+  .page-head h1 .grad-aqua { background: linear-gradient(120deg, #d8fbff, var(--aqua) 70%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .page-head h1 .grad-pink { background: linear-gradient(120deg, #ffd3e6, var(--pink) 70%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .page-head p { color: var(--muted); margin-top: .55rem; font-size: .95rem; }
+
+  /* search + chips */
+  .search-row { display: flex; gap: .7rem; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; }
+  .search-box {
+    position: relative; flex: 1; min-width: 240px;
+  }
+  .search-box input {
+    width: 100%; padding: .95rem 1.1rem .95rem 2.7rem;
+    border-radius: 999px; font-size: .95rem;
+    background: rgba(255,255,255,.05); border: 1px solid var(--glass-border); color: var(--ink);
+    transition: border-color .3s, background .3s, box-shadow .3s;
+  }
+  .search-box input:focus { border-color: rgba(0,240,255,.55); background: rgba(255,255,255,.08); box-shadow: 0 0 0 3px rgba(0,240,255,.12); }
+  .search-box .icon { position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+  .search-box .kbd { position: absolute; right: .7rem; top: 50%; transform: translateY(-50%); padding: .2rem .5rem; border-radius: 8px; font-size: .7rem; font-weight: 700; color: var(--muted); background: rgba(255,255,255,.06); border: 1px solid var(--glass-border); }
+  .stock-count { font-size: .84rem; color: var(--muted); white-space: nowrap; }
+  .stock-count strong { color: var(--ink); font-weight: 800; }
+
+  .chips-wrap { margin-bottom: 1.4rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: .4rem; position: relative; }
+  .chip {
+    display: inline-flex; align-items: center; gap: .45rem;
+    padding: .55rem 1rem; border-radius: 999px; font-size: .85rem; font-weight: 700;
+    background: rgba(255,255,255,.05); border: 1px solid var(--glass-border);
+    color: var(--muted);
+    transition: color .3s var(--ease), background .3s var(--ease), border-color .3s var(--ease), transform .35s var(--spring);
+  }
+  .chip:hover { color: #fff; background: rgba(255,255,255,.09); transform: translateY(-2px); }
+  .chip[aria-pressed="true"] {
+    color: #051118; background: linear-gradient(135deg, #d6fbff, var(--aqua));
+    border-color: rgba(255,255,255,.4);
+    box-shadow: 0 6px 18px rgba(0,240,255,.25);
+  }
+  .chip[aria-pressed="true"].pink { background: linear-gradient(135deg, #ffd3e6, var(--pink)); box-shadow: 0 6px 18px rgba(255,0,128,.25); }
+  .chip .n { font-size: .72rem; padding: .05rem .45rem; border-radius: 999px; background: rgba(0,0,0,.18); }
+  .chip[aria-pressed="true"] .n { background: rgba(0,0,0,.14); }
+
+  /* sort */
+  .sort-wrap { display: flex; align-items: center; gap: .5rem; font-size: .84rem; color: var(--muted); margin-bottom: 1rem; }
+  .sort-wrap select {
+    padding: .55rem .95rem; border-radius: 999px; background: rgba(255,255,255,.05);
+    border: 1px solid var(--glass-border); color: var(--ink); font-size: .84rem; font-weight: 600;
+    outline: none;
+  }
+  .sort-wrap select option { background: #0d1320; color: #fff; }
+
+  /* grid */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.3rem; }
+
+  .card {
+    border-radius: var(--radius-md); overflow: hidden; display: flex; flex-direction: column;
+    transition: transform .55s var(--spring), border-color .4s var(--ease), box-shadow .45s var(--ease);
+    transform-style: preserve-3d; perspective: 1000px;
+    will-change: transform;
+  }
+  .card:hover { border-color: var(--glass-border-strong); box-shadow: 0 28px 60px rgba(0,0,0,.55), 0 1px 0 rgba(255,255,255,.35) inset; }
+  .card.enter { animation: cardIn .55s var(--ease) both; }
+  .card.leave { animation: cardOut .35s var(--ease) both; }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
+  @keyframes cardOut { to { opacity: 0; transform: translateY(-8px) scale(.97); } }
+  .card.hidden { display: none; }
+  .card.reveal { opacity: 0; transform: translateY(16px); }
+  .card.reveal.in { opacity: 1; transform: none; transition: opacity .7s var(--ease), transform .7s var(--ease); }
+
+  /* media */
+  .card-media { position: relative; aspect-ratio: 4/3; overflow: hidden; background: rgba(255,255,255,.02); border-bottom: 1px solid rgba(255,255,255,.07); }
+  .card-media img {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+    opacity: 0; transform: scale(1.05);
+    transition: opacity .5s var(--ease), transform .8s var(--ease);
+  }
+  .card-media img.active { opacity: 1; transform: scale(1); }
+  .card-media::before {
+    content: ''; position: absolute; inset: 0; z-index: 1;
+    background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.07) 50%, transparent 70%);
+    background-size: 200% 100%;
+    animation: sheenMove 3.2s linear infinite;
+    opacity: 0; transition: opacity .3s;
+    pointer-events: none;
+  }
+  .card:hover .card-media::before { opacity: 1; }
+  @keyframes sheenMove { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+  .media-btn {
+    position: absolute; top: 50%; transform: translateY(-50%);
+    width: 32px; height: 32px; border-radius: 50%;
+    background: rgba(10,14,22,.55); border: 1px solid rgba(255,255,255,.22);
+    color: #fff; display: grid; place-items: center; font-size: .8rem; font-weight: 800;
+    opacity: 0; transition: opacity .25s, background .25s, transform .25s var(--spring);
+    backdrop-filter: blur(10px); z-index: 3;
+  }
+  .card-media:hover .media-btn, .media-btn:focus-visible { opacity: 1; }
+  .media-btn:hover { background: rgba(0,240,255,.35); color: #051118; transform: translateY(-50%) scale(1.1); }
+  .media-btn.prev { left: 8px; } .media-btn.next { right: 8px; }
+  .media-count {
+    position: absolute; bottom: 8px; right: 8px; z-index: 3;
+    background: rgba(10,14,22,.7); border: 1px solid rgba(255,255,255,.18);
+    color: var(--ink); font-size: .7rem; font-weight: 700;
+    padding: .22rem .55rem; border-radius: 999px; backdrop-filter: blur(10px);
+  }
+
+  .watch-btn {
+    position: absolute; top: 8px; right: 8px; z-index: 3;
+    width: 34px; height: 34px; border-radius: 50%;
+    background: rgba(10,14,22,.55); border: 1px solid rgba(255,255,255,.22);
+    color: #cfd6e2; display: grid; place-items: center; font-size: 1rem;
+    transition: transform .35s var(--spring), color .3s, background .3s, border-color .3s;
+    backdrop-filter: blur(10px);
+  }
+  .watch-btn:hover { transform: scale(1.12); color: var(--pink); border-color: rgba(255,0,128,.6); }
+  .watch-btn[aria-pressed="true"] { color: var(--pink); border-color: rgba(255,0,128,.6); background: rgba(255,0,128,.18); }
+  .watch-btn.pop { animation: heartPop .55s var(--spring); }
+  @keyframes heartPop { 0% { transform: scale(1); } 40% { transform: scale(1.45) rotate(-8deg); } 70% { transform: scale(.9); } 100% { transform: scale(1); } }
+
+  /* body */
+  .card-body { padding: 1rem 1.05rem 1.05rem; display: flex; flex-direction: column; gap: .55rem; flex: 1; }
+  .card-top { display: flex; align-items: center; gap: .5rem; font-size: .7rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .cat-tag { color: var(--aqua); }
+  .cond-tag { color: #7ee2a8; }
+  .cond-tag.warn { color: #f7bd6b; }
+  .cond-tag.fault { color: #ff8bbd; }
+  .card-title { font-size: 1rem; font-weight: 800; letter-spacing: -.01em; line-height: 1.3; }
+  .card-specs { display: flex; flex-wrap: wrap; gap: .3rem; }
+  .spec-pill { font-size: .7rem; font-weight: 600; color: #d1d7e3; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); padding: .22rem .55rem; border-radius: 999px; }
+  .card-note { font-size: .76rem; color: var(--muted); line-height: 1.42; }
+  .card-foot { margin-top: auto; padding-top: .8rem; border-top: 1px solid rgba(255,255,255,.09); display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+  .price { font-size: 1.18rem; font-weight: 900; color: var(--aqua); letter-spacing: -.02em; }
+  .price-alt { display: block; font-size: .68rem; font-weight: 600; color: var(--muted); margin-top: .1rem; }
+
+  .btn-sm {
+    padding: .5rem .9rem; border-radius: 999px; font-size: .8rem; font-weight: 800;
+    color: #051118; background: linear-gradient(135deg, #d6fbff, var(--aqua));
+    border: 1px solid rgba(255,255,255,.4);
+    box-shadow: 0 4px 14px rgba(0,240,255,.25);
+    transition: transform .35s var(--spring), box-shadow .35s var(--ease);
+  }
+  .btn-sm:hover { transform: translateY(-2px) scale(1.05); box-shadow: 0 8px 22px rgba(0,240,255,.4); }
+
+  .empty { grid-column: 1 / -1; text-align: center; padding: 3rem 1rem; border: 1px dashed rgba(255,255,255,.22); border-radius: var(--radius-md); color: var(--muted); }
+  .empty strong { display: block; color: #fff; font-size: 1.05rem; margin-bottom: .3rem; }
+
+  /* modal */
+  .overlay { position: fixed; inset: 0; z-index: 100; background: rgba(6,10,18,.6); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); display: flex; align-items: center; justify-content: center; padding: 1.2rem; opacity: 0; pointer-events: none; transition: opacity .35s var(--ease); }
+  .overlay.open { opacity: 1; pointer-events: auto; }
+  .modal { width: 100%; max-width: 640px; max-height: 88vh; overflow-y: auto; padding: 2rem 1.8rem; transform: translateY(14px) scale(.96); opacity: .6; transition: transform .45s var(--spring), opacity .35s var(--ease); }
+  .overlay.open .modal { transform: none; opacity: 1; }
+  .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: .8rem; }
+  .modal-head h2 { font-size: 1.25rem; font-weight: 900; line-height: 1.25; letter-spacing: -.3px; }
+  .modal-close { width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,.08); border: 1px solid var(--glass-border); color: var(--ink); display: grid; place-items: center; flex: 0 0 auto; transition: transform .35s var(--spring), background .3s; }
+  .modal-close:hover { transform: rotate(90deg) scale(1.08); background: rgba(255,0,128,.25); }
+  .modal-desc { color: var(--muted); font-size: .9rem; margin-bottom: 1rem; line-height: 1.55; }
+  .specs { width: 100%; border-collapse: collapse; font-size: .86rem; margin-bottom: 1rem; }
+  .specs tr { border-bottom: 1px solid rgba(255,255,255,.08); }
+  .specs tr:last-child { border-bottom: none; }
+  .specs td { padding: .55rem .3rem; vertical-align: top; }
+  .specs td:first-child { color: var(--muted); font-weight: 600; width: 32%; }
+  .specs td:last-child { font-weight: 600; }
+  .modal-foot { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; padding-top: 1rem; border-top: 1px solid rgba(255,255,255,.1); }
+  .modal-price { font-size: 1.35rem; font-weight: 900; color: var(--aqua); }
+  .buy-row { display: flex; gap: .5rem; flex-wrap: wrap; }
+  .buy-btn {
+    display: inline-flex; align-items: center; gap: .4rem;
+    padding: .6rem 1rem; border-radius: 999px; font-size: .82rem; font-weight: 800;
+    text-decoration: none; color: var(--ink);
+    background: rgba(255,255,255,.06); border: 1px solid var(--glass-border-strong);
+    transition: transform .35s var(--spring), background .3s, color .3s, box-shadow .3s;
+  }
+  .buy-btn:hover { transform: translateY(-2px); background: rgba(255,255,255,.1); }
+  .buy-btn.primary { background: linear-gradient(135deg, #d6fbff, var(--aqua)); color: #051118; border-color: rgba(255,255,255,.4); box-shadow: 0 6px 18px rgba(0,240,255,.28); }
+  .buy-btn.primary:hover { box-shadow: 0 10px 26px rgba(0,240,255,.4); }
+
+  /* watchlist panel */
+  .panel {
+    position: fixed; top: 0; right: 0; height: 100vh; width: min(380px, 92vw); z-index: 200;
+    transform: translateX(100%); transition: transform .45s var(--ease);
+    display: flex; flex-direction: column;
+    border-radius: 30px 0 0 30px;
+    background: rgba(16,22,34,.75);
+    backdrop-filter: blur(30px) saturate(180%);
+    -webkit-backdrop-filter: blur(30px) saturate(180%);
+    border: 1px solid var(--glass-border);
+    box-shadow: -18px 0 60px rgba(0,0,0,.6);
+  }
+  .panel.open { transform: none; }
+  .panel-head { padding: 1.1rem 1.2rem; border-bottom: 1px solid rgba(255,255,255,.1); display: flex; align-items: center; justify-content: space-between; }
+  .panel-head h3 { font-size: 1.05rem; font-weight: 900; }
+  .panel-list { flex: 1; overflow-y: auto; padding: .8rem; display: flex; flex-direction: column; gap: .5rem; }
+  .saved-item { display: flex; gap: .65rem; align-items: center; padding: .65rem; border-radius: 16px; background: rgba(255,255,255,.05); border: 1px solid var(--glass-border); animation: cardIn .4s var(--ease) both; }
+  .saved-item img { width: 52px; height: 52px; object-fit: cover; border-radius: 10px; background: rgba(255,255,255,.05); flex: 0 0 auto; }
+  .saved-meta { flex: 1; min-width: 0; }
+  .saved-meta strong { display: block; font-size: .84rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .saved-meta span { font-size: .78rem; color: var(--aqua); }
+  .saved-remove { border: none; background: transparent; color: var(--muted); font-size: 1rem; padding: .3rem; border-radius: 50%; transition: color .3s, transform .35s var(--spring); }
+  .saved-remove:hover { color: var(--pink); transform: rotate(90deg) scale(1.15); }
+  .panel-empty { color: var(--muted); font-size: .85rem; padding: 1.4rem; text-align: center; }
+
+  footer { margin-top: 2.5rem; padding: 1.8rem 1.6rem; border-radius: var(--radius-lg); display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; align-items: center; }
+  footer .fbrand { font-weight: 900; font-size: 1.1rem; background: linear-gradient(135deg, var(--aqua), var(--pink)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  footer .fmeta { color: var(--muted); font-size: .84rem; }
+  footer a { color: var(--aqua); font-weight: 600; }
+
+  /* toast */
+  .toast-wrap { position: fixed; bottom: 1.4rem; left: 50%; transform: translateX(-50%); z-index: 300; display: flex; flex-direction: column; gap: .5rem; align-items: center; pointer-events: none; }
+  .toast { padding: .7rem 1.1rem; border-radius: 999px; font-size: .86rem; font-weight: 700; background: rgba(16,22,34,.9); border: 1px solid var(--glass-border-strong); color: var(--ink); box-shadow: 0 12px 30px rgba(0,0,0,.5); animation: toastIn .35s var(--spring) both; }
+  .toast.out { animation: toastOut .3s var(--ease) both; }
+  @keyframes toastIn { from { opacity: 0; transform: translateY(10px) scale(.94); } to { opacity: 1; transform: none; } }
+  @keyframes toastOut { to { opacity: 0; transform: translateY(8px) scale(.96); } }
+
+  .confetti { position: fixed; inset: 0; z-index: 250; pointer-events: none; overflow: hidden; }
+  .confetti span { position: absolute; width: 8px; height: 14px; border-radius: 3px; will-change: transform, opacity; animation: confettiFall linear forwards; }
+  @keyframes confettiFall { 0% { transform: translate3d(0,-20px,0) rotate(0); opacity: 1; } 100% { transform: translate3d(var(--dx,0),110vh,0) rotate(var(--rot,540deg)); opacity: 0; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+    .reveal { opacity: 1; transform: none; }
+  }
+  @media (max-width: 700px) {
+    nav.links a:not(.watch-pill) { display: none; }
+    .container { padding: 1rem .9rem 3rem; }
+    .modal { padding: 1.5rem 1.2rem; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="webgl-canvas"></canvas>
+<div class="field f1"></div>
+<div class="field f2"></div>
+<div class="field f3"></div>
+
+<div class="container">
+  <div class="header-wrap">
+    <header class="bar">
+      <a class="brand" href="./index.html"><span class="brand-dot">R</span> ReByte</a>
+      <nav class="links">
+        <a href="./index.html">Home</a>
+        <a href="./macbooks.html" class="active">Stock</a>
+        <a href="./index.html#trade">Trade-In</a>
+        <button class="watch-pill" id="watchPill" aria-haspopup="dialog" aria-expanded="false">♥ Watchlist <span class="count" id="watchCount">0</span></button>
+      </nav>
+    </header>
+  </div>
+
+  <div class="page-head">
+    <h1>What's in <span class="grad-aqua">stock</span> right <span class="grad-pink">now</span>.</h1>
+    <p>Tested refurbished machines. Prices in AUD. Local pickup in Byford — cash preferred.</p>
+  </div>
+
+  <div class="search-row">
+    <div class="search-box">
+      <span class="icon">⌕</span>
+      <input type="search" id="searchInput" placeholder="Search by model, CPU, RAM, price…" aria-label="Search stock">
+      <span class="kbd">/</span>
+    </div>
+    <div class="stock-count"><strong id="stockCountNum">0</strong> items</div>
+  </div>
+
+  <div class="chips-wrap">
+    <div class="chips" id="chips" role="group" aria-label="Filter by category">
+      <button class="chip" data-cat="all" aria-pressed="true">All <span class="n">0</span></button>
+      <button class="chip" data-cat="pc" aria-pressed="false">PC <span class="n">0</span></button>
+      <button class="chip" data-cat="macbook" aria-pressed="false">MacBook <span class="n">0</span></button>
+      <button class="chip" data-cat="imac" aria-pressed="false">iMac <span class="n">0</span></button>
+      <button class="chip" data-cat="dell" aria-pressed="false">Dell <span class="n">0</span></button>
+      <button class="chip" data-cat="hp" aria-pressed="false">HP <span class="n">0</span></button>
+      <button class="chip" data-cat="lenovo" aria-pressed="false">Lenovo <span class="n">0</span></button>
+      <button class="chip" data-cat="asus" aria-pressed="false">ASUS <span class="n">0</span></button>
+      <button class="chip" data-cat="acer" aria-pressed="false">Acer <span class="n">0</span></button>
+      <button class="chip" data-cat="tablet" aria-pressed="false">Tablets <span class="n">0</span></button>
+    </div>
+  </div>
+
+  <div class="sort-wrap">
+    Sort
+    <select id="sortSelect">
+      <option value="default">Default</option>
+      <option value="cheapest">Price: low to high</option>
+      <option value="expensive">Price: high to low</option>
+      <option value="name">Name A–Z</option>
+    </select>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <footer class="liquid">
+    <div class="fbrand">ReByte</div>
+    <div class="fmeta">Support: <a href="mailto:rebyteofficial@gmail.com">rebyteofficial@gmail.com</a></div>
+    <div class="fmeta">&copy; 2026 ReByte</div>
+  </footer>
+</div>
+
+<!-- detail modal -->
+<div class="overlay" id="detailOverlay" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+  <div class="liquid modal">
+    <div class="modal-head">
+      <h2 id="detailTitle"></h2>
+      <button class="modal-close" data-close-detail aria-label="Close">✕</button>
+    </div>
+    <div id="detailBody"></div>
+  </div>
+</div>
+
+<!-- buy modal -->
+<div class="overlay" id="buyOverlay" role="dialog" aria-modal="true" aria-labelledby="buyTitle">
+  <div class="liquid modal" style="max-width:480px;">
+    <div class="modal-head">
+      <h2 id="buyTitle">Buy this item</h2>
+      <button class="modal-close" data-close-buy aria-label="Close">✕</button>
+    </div>
+    <p class="modal-desc" id="buySub"></p>
+    <div class="buy-row" style="flex-direction:column; align-items:stretch;">
+      <a class="buy-btn primary" id="buyFb" href="https://www.facebook.com" target="_blank" rel="noopener">Buy on Facebook Marketplace →</a>
+      <a class="buy-btn" id="buyEbay" href="https://www.ebay.com" target="_blank" rel="noopener">Buy on eBay →</a>
+      <a class="buy-btn" id="buyEmail" href="#" rel="noopener">Email ReByte →</a>
+    </div>
+  </div>
+</div>
+
+<!-- watchlist panel -->
+<aside class="panel" id="watchPanel" role="dialog" aria-modal="true" aria-labelledby="watchTitle">
+  <div class="panel-head">
+    <h3 id="watchTitle">Watchlist</h3>
+    <button class="modal-close" id="watchClose" aria-label="Close watchlist">✕</button>
+  </div>
+  <div class="panel-list" id="watchList"></div>
+</aside>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ========== DATA ========== */
+  var PRODUCTS = [
+    { id: "asus-vivobook-x509ja-i7", title: "ASUS VivoBook X509JA", category: "asus", type: "laptop", price: 375.99, priceAlt: "", condition: "great", conditionNote: "Clean, minor surface marks. Fully tested.", images: ["asusvivobooki710th1.png","asusvivobooki710th2.png","asusvivobooki710th3.png","asusvivobooki710th4.png","asusvivobooki710th5.png"], pills: ["i7-1065G7","8GB RAM","512GB NVMe","15.6\" FHD","Win 11"], notes: "Includes genuine ASUS charger. Battery healthy.", description: "Release Year: 2020 model. 10th-Gen Intel Core i7 (i7-1065G7), 8GB RAM, ultra-fast 512GB NVMe SSD, 15.6\" Full HD display, Windows 11. Battery healthy and holds a strong charge. Great overall condition, very clean with minor surface marks from normal use. Fully tested and 100% functional.", specs: [["Model","ASUS VivoBook X509JA"],["Processor","10th-Gen Intel Core i7-1065G7"],["RAM","8GB"],["Storage","512GB NVMe SSD"],["Display","15.6\" Full HD"],["OS","Windows 11"],["Battery","Healthy, holds strong charge"],["Condition","Great overall, minor surface marks"],["Includes","Laptop + genuine ASUS charger"]] },
+    { id: "lenovo-ideapad-s145-bundle", title: "BUNDLE: 2x Lenovo IdeaPad S145", category: "lenovo", type: "laptop", price: 187.95, priceAlt: "", condition: "good", conditionNote: "Good clean condition. One laptop has a taped dented corner (cosmetic).", images: ["2xlenovoideapad1.png","2xlenovoideapad2.png","2xlenovoideapad3.png","2xlenovoideapad4.png","2xlenovoideapad5.png","2xlenovoideapad6.png","2xlenovoideapad7.png","2xlenovoideapad8.png","2xlenovoideapad9.png","2xlenovoideapad10.png"], pills: ["Pentium","4GB RAM","64GB eMMC","Win 10","2x bundle"], notes: "Sold as a bundle only. Both hold charge. 1x shared charger.", description: "Release Year: ~2019–2020 models, sold together as a 2-laptop bundle. Each laptop: Intel Pentium Processor (Silver N5000 / Gold 5405U), 4GB DDR4 RAM, 64GB eMMC storage, HDMI, USB 3.1, SD card reader, Windows 10. Ideal for web browsing, schoolwork, YouTube, or kids' homework. Both hold charge. Good clean condition with light signs of normal use. One laptop has a dented corner but is taped — purely cosmetic. Both tested and functional.", specs: [["Bundle","2x Lenovo IdeaPad S145 laptops"],["Processor","Intel Pentium (Silver N5000 / Gold 5405U)"],["RAM","4GB DDR4 (each)"],["Storage","64GB eMMC (each)"],["OS","Windows 10"],["Battery","Both hold charge"],["Condition","Good clean, one taped cosmetic dent"],["Includes","2x laptops + 1x shared genuine Lenovo charger"]] },
+    { id: "surface-laptop-3", title: "MINT IN BOX: Microsoft Surface Laptop 3", category: "pc", type: "laptop", price: 399, priceAlt: "", condition: "mint", conditionNote: "Mint, like-new. Zero scratches or dents. Original box.", images: ["microsoftsurface3laptop1.png","microsoftsurface3laptop2.png","microsoftsurface3laptop3.png","microsoftsurface3laptop4.png","microsoftsurface3laptop5.png","microsoftsurface3laptop6.png"], pills: ["i5-1035G7","8GB LPDDR4x","128GB NVMe","13.5\" 2K Touch","Win 11"], notes: "Complete in original retail box with straps, manuals, genuine magnetic charger.", description: "Release Year: 2019/2020 premium ultrabook (Model 1867). 10th-Gen Intel Core i5 (i5-1035G7 Quad-Core), 8GB LPDDR4x RAM, fast 128GB NVMe SSD, 13.5\" 2K PixelSense Touchscreen (2256 x 1504), Windows Hello facial recognition camera, USB-C + USB-A ports, Windows 11. Battery excellent. Mint, like-new condition — zero scratches or dents. Fully tested and 100% functional. Complete in original retail box with original packaging straps, manuals/inserts, and genuine Microsoft Surface magnetic charger.", specs: [["Model","Microsoft Surface Laptop 3 (1867)"],["Processor","10th-Gen Intel Core i5-1035G7 Quad-Core"],["RAM","8GB LPDDR4x"],["Storage","128GB NVMe SSD"],["Display","13.5\" 2K PixelSense Touchscreen (2256 x 1504)"],["OS","Windows 11"],["Battery","Excellent health"],["Condition","Mint, like-new"],["Includes","Original box, straps, manuals, genuine Surface charger"]] },
+    { id: "hp-probook-450-g1", title: "HP ProBook 450 G1", category: "hp", type: "laptop", price: 99, priceAlt: "", condition: "fair", conditionNote: "Decent condition; lid coating slightly tacky from age. Fully functional.", images: ["hp450g1probooki34th1.png","hp450g1probooki34th2.png","hp450g1probooki34th3.png","hp450g1probooki34th4.png"], pills: ["i3-4000M","8GB DDR3","500GB HDD","15.6\"","Win 10"], notes: "Includes genuine HP charger. Battery holds charge.", description: "Release Year: ~2013/2014 durable business laptop (ProBook 450 G1). 4th-Gen Intel Core i3-4000M (Dual-Core, 2.4GHz), 8GB DDR3 RAM, 500GB hard drive, 15.6\" anti-glare display, full-size keyboard with numeric keypad, DVD-RW optical drive, Windows 10. Good for web browsing, schoolwork, office documents, or garage/workshop diagnostics. Connectivity: 2x USB 3.0, 2x USB 2.0, HDMI, VGA, Gigabit Ethernet, SD card reader, easy bottom-panel access for SSD upgrade. The soft-touch coating on the top lid has a slightly tacky feel from age (very common on this model), priced accordingly. Internally tested and 100% functional.", specs: [["Model","HP ProBook 450 G1"],["Processor","4th-Gen Intel Core i3-4000M (2.4GHz)"],["RAM","8GB DDR3"],["Storage","500GB HDD"],["Display","15.6\" anti-glare"],["OS","Windows 10"],["Battery","Holds charge"],["Condition","Decent; slightly tacky lid coating"],["Includes","Laptop + genuine HP charger"]] },
+    { id: "lenovo-ideapad-s145-15iwl", title: "Lenovo IdeaPad S145-15IWL", category: "lenovo", type: "laptop", price: 249, priceAlt: "", condition: "good", conditionNote: "Good clean condition with light signs of normal use.", images: ["lenovoideapads1458thgeni71.png","lenovoideapads1458thgeni72.png","lenovoidepads1458thgeni73.png","lenovoideapads1458thgeni74.png","lenovoideapads1458thgeni75.png","lenovoideapads1458thgeni76.png"], pills: ["i7-8565U","8GB DDR4","256GB SSD","15.6\"","Win 11"], notes: "Includes genuine Lenovo charger. Battery healthy.", description: "Release Year: 2019 model (S145-15IWL). 8th-Gen Intel Core i7-8565U (4 Cores, up to 4.6GHz Turbo), 8GB DDR4 RAM, 256GB SSD, 15.6\" anti-glare display, full-size keyboard with numeric keypad, Dolby Audio speakers, HDMI, USB 3.1, SD card reader, Windows 11 Enterprise. Battery healthy, holds solid charge. Good clean condition with light signs of normal use. Fully tested and 100% functional.", specs: [["Model","Lenovo IdeaPad S145-15IWL"],["Processor","8th-Gen Intel Core i7-8565U (4 cores, up to 4.6GHz)"],["RAM","8GB DDR4"],["Storage","256GB SSD"],["Display","15.6\" anti-glare"],["OS","Windows 11 Enterprise"],["Battery","Healthy, solid charge"],["Condition","Good clean, light signs of use"],["Includes","Laptop + genuine Lenovo charger"]] },
+    { id: "hp-elitedesk-800-g1-hdd", title: "HP EliteDesk 800 G1 SFF Desktop", category: "hp", type: "pc", price: 69.95, priceAlt: "$69.95 on eBay · $139 on Facebook", condition: "good", conditionNote: "Good clean condition; normal surface scuffs from office use.", images: ["hp elitedesk g1 & g2 1.png","hp elitedesk g1 & g2 2.png","hp elitedesk g1 & g2 3.png"], pills: ["i5-4590","8GB DDR3","500GB HDD","Radeon HD","Win 10 Pro"], notes: "Tower + AU power cable only. No monitor/keyboard/mouse.", description: "Release Year: ~2014 commercial-grade Small Form Factor desktop. 4th-Gen Intel Core Quad Core i5-4590, 8GB DDR3 RAM, 500GB hard drive, Windows 10 Pro. Includes a dedicated AMD Radeon HD (1GB GDDR3) low-profile graphics card for multi-monitor setups, smooth HD video playback, and light retro gaming. Connectivity: 4x USB 3.0, 6x USB 2.0, Gigabit Ethernet, tool-less chassis with 4x RAM slots and an open SATA port for an SSD upgrade. Good clean condition with normal surface scuffs. Fully tested and 100% functional.", specs: [["Model","HP EliteDesk 800 G1 SFF"],["Processor","4th-Gen Intel Core i5-4590 Quad-Core"],["RAM","8GB DDR3"],["Storage","500GB HDD"],["Graphics","AMD Radeon HD 1GB low-profile"],["OS","Windows 10 Pro"],["Condition","Good clean, normal scuffs"],["Includes","Desktop tower + AU power cable"]] },
+    { id: "hp-elitedesk-800-g1-ssd", title: "HP EliteDesk 800 G1 SFF Desktop", category: "hp", type: "pc", price: 155, priceAlt: "", condition: "good", conditionNote: "Good clean condition; normal surface scuffs from office use.", images: ["hp elitedesk g1 & g2 1.png","hp elitedesk g1 & g2 2.png","hp elitedesk g1 & g2 3.png"], pills: ["i5-4590","8GB DDR3","256GB SSD","Radeon HD 8490","Win 10 Pro"], notes: "Tower + AU power cable only. DVD-RW optical drive.", description: "Release Year: ~2014 commercial-grade Small Form Factor desktop. 4th-Gen Intel Core i5 Quad-Core (i5-4590), 8GB DDR3 RAM, fast 256GB SSD, DVD-RW optical drive, Windows 10 Pro. Includes a dedicated AMD Radeon HD 8490 (1GB GDDR3) low-profile graphics card for multi-monitor setups, smooth HD video playback, and light retro gaming. Connectivity: 4x USB 3.0, 6x USB 2.0, Gigabit Ethernet, tool-less chassis access with 4x RAM slots. Ideal for home office, schoolwork, POS systems, or a budget home media/Plex server.", specs: [["Model","HP EliteDesk 800 G1 SFF"],["Processor","4th-Gen Intel Core i5-4590 Quad-Core"],["RAM","8GB DDR3"],["Storage","256GB SSD"],["Graphics","AMD Radeon HD 8490 1GB"],["Optical","DVD-RW"],["OS","Windows 10 Pro"],["Condition","Good clean, normal scuffs"],["Includes","Desktop tower + AU power cable"]] },
+    { id: "dell-latitude-7420", title: "Dell Latitude 7420", category: "dell", type: "laptop", price: 459.95, priceAlt: "", condition: "great", conditionNote: "Great clean condition, minimal signs of normal use.", images: ["delllatitude7420i716gb1.png","delllatitude7420i716gb2.png","delllatitude7420i716gb3.png"], pills: ["i7 11th-Gen","16GB LPDDR4x","256GB NVMe","14\" FHD","4G LTE"], notes: "Includes genuine Dell USB-C charger. Battery excellent.", description: "Release Year: 2021 flagship business ultrabook. Blazing-fast 11th-Gen Intel Core i7 (Quad-Core, up to 4.8GHz Turbo), 16GB high-speed 3733MHz LPDDR4x RAM, fast 256GB NVMe SSD, 14\" Full HD non-touch anti-glare display, Intel Iris Xe Graphics, Windows 11 Pro. Built-in 4G LTE Mobile Broadband (SIM slot active): factory internal WWAN cellular modem — pop in an active nano-SIM for instant mobile internet without Wi-Fi or hotspots (verified recognised in Windows). Lightweight woven carbon fibre chassis, backlit keyboard, Wi-Fi 6, Bluetooth, 2x Thunderbolt 4 / USB-C, HDMI, USB-A, microSD reader. Excellent battery health.", specs: [["Model","Dell Latitude 7420"],["Processor","11th-Gen Intel Core i7 (Quad-Core, up to 4.8GHz)"],["RAM","16GB 3733MHz LPDDR4x"],["Storage","256GB NVMe SSD"],["Display","14\" Full HD non-touch anti-glare"],["Graphics","Intel Iris Xe"],["Connectivity","Wi-Fi 6, Bluetooth, 4G LTE (SIM slot active)"],["OS","Windows 11 Pro"],["Battery","Excellent health"],["Condition","Great clean, minimal use signs"],["Includes","Laptop + genuine Dell USB-C charger"]] },
+    { id: "asus-vivobook-15-i3", title: "ASUS VivoBook 15.6\"", category: "asus", type: "laptop", price: 279, priceAlt: "", condition: "good", conditionNote: "Clean grey finish, lightweight, fully tested.", images: ["asus vivobook 15 i3 10th gen 1.png","asus vivobook 15 i3 10th gen 2.png","asus vivobook 15 i3 10th gen 3.png","asus vivobook 15 i3 10th gen 4.png","asus vivobook 15 i3 10th gen 5.png"], pills: ["i3 10th-Gen","8GB DDR4","128GB NVMe","15.6\"","Win 11 ready"], notes: "Includes charger. Full number pad.", description: "Why drop $800+ at a big store just to browse Chrome, pay bills, or do school and uni assignments? This slim 15.6\" grey ASUS VivoBook boots up in seconds and handles multiple browser tabs, Word documents, and streaming smoothly. Large 15.6\" thin-bezel display with a full number pad. 10th-Gen Intel Core i3, 8GB DDR4 RAM, fast 128GB NVMe SSD, Windows 11 ready. Clean grey finish, lightweight, fully tested, ready straight out of the box (includes charger).", specs: [["Model","ASUS VivoBook 15.6\""],["Processor","10th-Gen Intel Core i3"],["RAM","8GB DDR4"],["Storage","128GB NVMe SSD"],["Display","15.6\" thin-bezel, full number pad"],["OS","Windows 11 ready"],["Condition","Clean grey finish, fully tested"],["Includes","Laptop + charger"]] },
+    { id: "hp-pavillion-dv2", title: "Vintage HP Pavillion dv2 12.1\" Retro Laptop", category: "hp", type: "laptop", price: 49, priceAlt: "", condition: "good", conditionNote: "Good condition for its age; powers on and runs smoothly.", images: ["hp pavillion dv2 1.png","hp pavillion dv2 2.png","hp pavillion dv2 3.png","hp pavillion dv2 4.png","hp pavillion dv2 5.png"], pills: ["Athlon Neo MV-40","2GB DDR2","250GB+ HDD","12.1\"","Win 7"], notes: "Includes charger. Classic HP Imprint glossy finish.", description: "Compact late-2000s 12.1\" HP ultraportable with its classic glossy HP Imprint finish and dedicated ATI Radeon graphics. Great little machine for retro Windows XP/7 era games, offline writing, tinkering, or a nostalgia collection. 12.1\" widescreen display, AMD Athlon Neo MV-40 (1.60GHz), ATI Mobility Radeon HD 3410 graphics, 2GB DDR2 RAM, 250GB+ hard drive, Windows 7 installed and booting cleanly. Ports: 3x USB, HDMI, VGA, Ethernet, SD card reader, headphone/mic jacks. Overall good condition for its age, powers on and runs smoothly (includes charger).", specs: [["Model","HP Pavillion dv2 12.1\""],["Processor","AMD Athlon Neo MV-40 (1.60GHz)"],["Graphics","ATI Mobility Radeon HD 3410"],["RAM","2GB DDR2"],["Storage","250GB+ HDD"],["Display","12.1\" widescreen"],["OS","Windows 7"],["Condition","Good for age, runs smoothly"],["Includes","Laptop + charger"]] },
+    { id: "surface-pro-4", title: "Microsoft Surface Pro 4 12.3\" 2-in-1", category: "pc", type: "tablet", price: 199, priceAlt: "", condition: "good", conditionNote: "Clean, fully tested; touchscreen and keyboard both working.", images: ["microsoftsurface4pro1.png","microsoftsurface4pro2.png","microsoftsurface4pro3.png"], pills: ["Core i5","4GB RAM","128GB SSD","12.3\" 2K Touch","Win 10 Pro"], notes: "Includes original box, genuine Type Cover keyboard, charger.", description: "Why drop $1,000+ on a new iPad and keyboard case just to browse Chrome, watch Netflix, pay bills, or take study notes? This lightweight 2-in-1 Surface Pro gives you a crisp 12.3\" touchscreen tablet that snaps into a full Windows laptop in seconds. Intel Core i5, 4GB RAM, fast 128GB SSD, sharp 12.3\" 2K touchscreen, built-in kickstand, Windows 10 Pro. Includes original box, genuine Microsoft Type Cover keyboard, and charger. Clean, fully tested, touchscreen and keyboard both working smoothly, ready straight out of the box.", specs: [["Model","Microsoft Surface Pro 4"],["Processor","Intel Core i5"],["RAM","4GB"],["Storage","128GB SSD"],["Display","12.3\" 2K touchscreen"],["OS","Windows 10 Pro"],["Condition","Clean, fully tested"],["Includes","Original box, genuine Type Cover keyboard, charger"]] },
+    { id: "ipad-air-1", title: "Apple iPad Air (1st Gen) 9.7\"", category: "tablet", type: "tablet", price: 59.95, priceAlt: "$59.95 on eBay · $84 on Facebook", condition: "good", conditionNote: "Good overall condition, clean screen, reset ready.", images: ["ipadair1gen1.png","ipadair1gen2.png","ipadair1gen3.png","ipadair1gen4.png"], pills: ["9.7\" Retina","16GB","Wi-Fi","iOS 12.5.8"], notes: "Protective case, screen protector, zipped padded carry case included.", description: "Lightweight 9.7\" Retina iPad ready for kids, road trips, reading, or a dedicated Spotify and kitchen recipe screen. Already kitted out with full protection and a zipped carry sleeve so you can toss it straight into a bag worry-free. 9.7\" Retina display, 16GB storage, Wi-Fi only, running iOS 12.5.8. Includes protective case, fitted screen protector, and a zipped padded carry case. Good overall condition, clean screen, fully tested and reset ready for a new Apple ID.", specs: [["Model","Apple iPad Air (1st Gen)"],["Display","9.7\" Retina"],["Storage","16GB"],["Connectivity","Wi-Fi only"],["OS","iOS 12.5.8"],["Condition","Good overall, clean screen"],["Includes","Case, screen protector, zipped padded carry case"]] },
+    { id: "macbook-pro-13-2019", title: "Apple MacBook Pro 13\" (2019)", category: "macbook", type: "laptop", price: 355, priceAlt: "", condition: "good", conditionNote: "Clean, fully tested, wiped ready for a new Apple ID.", images: ["macbook2019i5pro1.png","macbook2019i5pro2.png","macbook2019i5pro3.png"], pills: ["i5 8th-Gen","8GB RAM","256GB SSD","13.3\" Retina","Touch Bar"], notes: "Charges via USB-C. Laptop only.", description: "Sleek aluminium MacBook Pro with a sharp Retina screen and Touch Bar, ideal for uni, work, or everyday browsing. It charges via standard USB-C, so if you already own a USB-C laptop or fast charger, you can top it up with the exact same cable instead of carrying an extra brick around in your bag. 13.3\" Retina display, Intel Core i5 (8th Gen), 8GB RAM, fast 256GB SSD, Touch Bar & Touch ID. Ports: 2x Thunderbolt 3 (USB-C) + headphone jack. Clean, fully tested, wiped ready for a new Apple ID.", specs: [["Model","MacBook Pro 13\" (2019)"],["Processor","Intel Core i5 (8th Gen)"],["RAM","8GB"],["Storage","256GB SSD"],["Display","13.3\" Retina"],["Features","Touch Bar, Touch ID"],["Ports","2x Thunderbolt 3 (USB-C), headphone jack"],["Condition","Clean, fully tested, wiped"]] },
+    { id: "macbook-pro-13-2017", title: "Apple MacBook Pro 13\" (2017)", category: "macbook", type: "laptop", price: 329, priceAlt: "", condition: "good", conditionNote: "Keyboard and display tested with no faults. Wiped ready to set up.", images: ["macbook2017i716gbpro1.png","macbook2017i716gbpro2.png","macbook2017i716gbpro3.png","macbook2017i716gbpro4.png"], pills: ["i7 3.5GHz","16GB LPDDR3","512GB SSD","13.3\" Retina","Touch Bar"], notes: "No sticky keys, no backlight/flexgate issues.", description: "High-spec 2017 MacBook Pro upgraded from factory with the faster 3.5GHz Core i7, 16GB RAM, and a 512GB SSD, giving you plenty of speed and storage for uni, office work, photo editing, or everyday multitasking. Everything works properly, with no sticky keys on the keyboard and a clear, even Retina screen with zero backlight or flexgate issues. 13.3\" Retina display, 3.5GHz Dual-Core Intel Core i7, 16GB LPDDR3 RAM, 512GB SSD, Touch Bar & Touch ID. Ports: 4x Thunderbolt 3 (USB-C) + headphone jack. Clean overall, keyboard and display tested with no faults, wiped and ready to set up.", specs: [["Model","MacBook Pro 13\" (2017)"],["Processor","3.5GHz Dual-Core Intel Core i7"],["RAM","16GB LPDDR3"],["Storage","512GB SSD"],["Display","13.3\" Retina"],["Features","Touch Bar, Touch ID"],["Ports","4x Thunderbolt 3 (USB-C), headphone jack"],["Condition","Clean, no keyboard or display faults"]] },
+    { id: "imac-21-5-2017", title: "Apple iMac 21.5\" (2017)", category: "imac", type: "desktop", price: 199, priceAlt: "", condition: "fault", conditionNote: "Small crack top-right of outer glass + surface scratch down right side. LCD unaffected.", images: ["imac 2017 cracked 1.png","imac 2017 cracked 2.png","imac 2017 cracked 3.png","imac 2017 cracked 4.png","imac 2017 cracked 5.png","imac 2017 cracked 6.png"], pills: ["i5 2.3GHz","8GB DDR4","1TB HDD","21.5\" FHD","macOS"], notes: "Cosmetic glass damage only — zero dead pixels, no lines or glitches. Genuine Apple power cable.", description: "Sleek Apple iMac 21.5-inch (2017) all-in-one desktop. 21.5\" Full HD (1920 x 1080) LED-backlit IPS display, 2.3GHz Dual-Core Intel Core i5 (Turbo Boost up to 3.6GHz), Intel Iris Plus Graphics 640, 8GB 2133MHz DDR4 RAM, 1TB hard drive, fresh clean install of macOS. Factory reset, iCloud signed out. 2x Thunderbolt 3 (USB-C), 4x USB 3.0 Type-A, Gigabit Ethernet, SDXC card slot, 3.5mm headphone jack, dual-band AC Wi-Fi + Bluetooth 4.2. Condition: small crack at top-right corner of outer glass and a surface scratch running down the right side — cosmetic only, does not affect the LCD panel, display output, or picture quality. Zero lines, zero graphic glitches, no dead pixels, no discoloration. Fully benchmarked and runs quiet, stable, and reliable. Includes genuine Apple AC power cable.", specs: [["Model","Apple iMac 21.5\" (2017)"],["Processor","2.3GHz Dual-Core Intel Core i5 (Turbo up to 3.6GHz)"],["Graphics","Intel Iris Plus Graphics 640"],["RAM","8GB 2133MHz DDR4"],["Storage","1TB HDD"],["Display","21.5\" Full HD IPS"],["OS","Fresh macOS install, iCloud signed out"],["Condition","Cosmetic glass crack + scratch; LCD unaffected"],["Includes","iMac + genuine Apple power cable"]] },
+    { id: "imac-21-5-2013", title: "Apple iMac 21.5\" (Late 2013)", category: "imac", type: "desktop", price: 139, priceAlt: "", condition: "fault", conditionNote: "Heavy front glass damage — two corners shattered, large crack across glass. Boots and runs properly.", images: ["imac 2013 1.png","imac 2013 2.png","imac 2013 3.png","imac 2013 4.png","imac 2013 5.png"], pills: ["i5 2.9GHz","8GB DDR3","1TB","21.5\" FHD","macOS Catalina"], notes: "Genuine Apple Magic Keyboard + Magic Mouse included. Can be used with external monitor.", description: "Fully working 21.5\" iMac being sold cheap due to heavy front glass damage — two corners are shattered and there is a large crack running across the glass from an impact. Everything still boots up and runs properly, making it a great budget desk computer as-is, easy to use with an external monitor, or worth it just for the genuine Apple accessories included. 21.5\" Full HD display, 2.9GHz Quad-Core Intel Core i5, 8GB DDR3 RAM, 1TB storage, NVIDIA GeForce GT 750M graphics. Running macOS Catalina (can also be updated to macOS Monterey or Ventura via OpenCore Legacy Patcher if you want newer app support). Includes genuine Apple Magic Keyboard, genuine Apple Magic Mouse (both cleaned and working great), and power cable.", specs: [["Model","Apple iMac 21.5\" (Late 2013)"],["Processor","2.9GHz Quad-Core Intel Core i5"],["Graphics","NVIDIA GeForce GT 750M"],["RAM","8GB DDR3"],["Storage","1TB"],["Display","21.5\" Full HD"],["OS","macOS Catalina (OCLP-upgradable)"],["Condition","Heavy front glass damage; boots and runs"],["Includes","Genuine Apple Magic Keyboard, Magic Mouse, power cable"]] },
+    { id: "rtx-2070-super", title: "GIGABYTE RTX 2070 SUPER WindForce OC 8GB", category: "pc", type: "component", price: 649, priceAlt: "", condition: "good", conditionNote: "Clean, fully tested, fans spin smoothly and runs cool.", images: ["nvidia geforce rtx 2070 super 1.png","nvidia geforce rtx 2070 super 2.png","nvidia geforce rtx 2070 super 3.png","nvidia geforce rtx 2070 super 4.png"], pills: ["RTX 2070 SUPER","8GB GDDR6","256-bit","3x DP + HDMI + USB-C"], notes: "Requires 1x 8-pin + 1x 6-pin PCIe power. 650W+ PSU recommended.", description: "Great upgrade if you want smooth 1440p gaming or high-FPS 1080p in titles like Fortnite, Warzone, Apex, and Cyberpunk with DLSS support. The triple-fan WindForce cooler keeps temps low and runs quietly under load, with a sturdy metal backplate. 8GB GDDR6 (256-bit), WindForce 3X triple-fan cooling, factory OC. Outputs: 3x DisplayPort, 1x HDMI, 1x USB-C. Requires 1x 8-pin + 1x 6-pin PCIe power (650W+ PSU recommended). Clean, fully tested, fans spin smoothly and runs cool.", specs: [["Model","GIGABYTE RTX 2070 SUPER WindForce OC"],["Memory","8GB GDDR6 (256-bit)"],["Cooling","WindForce 3X triple-fan"],["Outputs","3x DisplayPort, 1x HDMI, 1x USB-C"],["Power","1x 8-pin + 1x 6-pin PCIe (650W+ PSU rec.)"],["Condition","Clean, fully tested, runs cool"]] }
+  ];
+
+  var CATEGORY_LABELS = { all: "All", pc: "PC", macbook: "MacBook", imac: "iMac", dell: "Dell", hp: "HP", lenovo: "Lenovo", asus: "ASUS", acer: "Acer", tablet: "Tablets" };
+
+  /* ========== STATE ========== */
+  var state = { filter: "all", sort: "default", search: "", watch: loadWatch() };
+  function loadWatch() { try { return JSON.parse(localStorage.getItem("rebyte-watchlist-v1") || "[]"); } catch (e) { return []; } }
+  function saveWatch() { try { localStorage.setItem("rebyte-watchlist-v1", JSON.stringify(state.watch)); } catch (e) {} }
+  function isWatched(id) { return state.watch.indexOf(id) !== -1; }
+
+  /* ========== TOAST + CONFETTI ========== */
+  var toastWrap = document.getElementById("toastWrap");
+  function toast(msg) {
+    var t = document.createElement("div"); t.className = "toast"; t.textContent = msg;
+    toastWrap.appendChild(t);
+    setTimeout(function () { t.classList.add("out"); setTimeout(function () { t.remove(); }, 320); }, 2200);
+  }
+  var COLORS = ["#00f0ff", "#ff0080", "#7b5cff", "#ffffff", "#bdf7ff", "#ffd3e6"];
+  function confetti() {
+    var layer = document.createElement("div"); layer.className = "confetti"; document.body.appendChild(layer);
+    for (var i = 0; i < 40; i++) {
+      var s = document.createElement("span");
+      s.style.left = (Math.random() * 100) + "vw";
+      s.style.top = "-20px";
+      s.style.background = COLORS[i % COLORS.length];
+      s.style.setProperty("--dx", (Math.random() * 180 - 90) + "px");
+      s.style.setProperty("--rot", (Math.random() * 720 + 360) + "deg");
+      s.style.animationDuration = (Math.random() * 1.4 + 1.2) + "s";
+      s.style.animationDelay = (Math.random() * .2) + "s";
+      layer.appendChild(s);
+    }
+    setTimeout(function () { layer.remove(); }, 3000);
+  }
+
+  /* ========== WATCHLIST ========== */
+  function toggleWatch(id) {
+    var i = state.watch.indexOf(id);
+    if (i === -1) { state.watch.push(id); toast("Saved to watchlist ♥"); confetti(); }
+    else { state.watch.splice(i, 1); toast("Removed from watchlist"); }
+    saveWatch(); renderWatchCount(); renderWatchList(); syncWatchButtons();
+  }
+
+  /* ========== RENDER ========== */
+  var gridEl = document.getElementById("grid");
+  var io = new IntersectionObserver(function (es) {
+    es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
+  }, { threshold: 0.08 });
+
+  function cardHTML(p) {
+    var img0 = p.images && p.images[0] ? p.images[0] : "";
+    var count = p.images ? p.images.length : 0;
+    var watched = isWatched(p.id);
+    var condClass = p.condition === "fault" ? "fault" : (p.condition === "fair" ? "warn" : "");
+    var altPrice = p.priceAlt ? '<span class="price-alt">' + escapeHTML(p.priceAlt) + '</span>' : "";
+    var pills = p.pills.map(function (s) { return '<span class="spec-pill">' + escapeHTML(s) + '</span>'; }).join("");
+    return '' +
+      '<article class="card liquid reveal" data-id="' + p.id + '" data-cat="' + p.category + '" data-price="' + p.price + '" data-name="' + escapeAttr(p.title) + '">' +
+        '<div class="card-media" data-media>' +
+          '<img src="' + escapeAttr(img0) + '" alt="' + escapeAttr(p.title) + '" class="active">' +
+          (count > 1 ? '<button class="media-btn prev" data-prev aria-label="Previous image">‹</button><button class="media-btn next" data-next aria-label="Next image">›</button>' : '') +
+          '<span class="media-count" data-count>' + (count > 0 ? '1 / ' + count : '') + '</span>' +
+          '<button class="watch-btn" data-watch aria-pressed="' + watched + '" aria-label="Toggle watchlist">♥</button>' +
+        '</div>' +
+        '<div class="card-body">' +
+          '<div class="card-top"><span class="cat-tag">' + escapeHTML(CATEGORY_LABELS[p.category] || p.category) + '</span><span class="cond-tag ' + condClass + '">' + escapeHTML(labelForCondition(p.condition)) + '</span></div>' +
+          '<h3 class="card-title">' + escapeHTML(p.title) + '</h3>' +
+          '<div class="card-specs">' + pills + '</div>' +
+          (p.conditionNote ? '<p class="card-note">' + escapeHTML(p.conditionNote) + '</p>' : '') +
+          '<div class="card-foot"><div><span class="price">$' + formatPrice(p.price) + '</span>' + altPrice + '</div><button class="btn-sm" data-open>View</button></div>' +
+        '</div>' +
+      '</article>';
+  }
+  function labelForCondition(c) { return { mint: "Mint", great: "Great", good: "Good", fair: "Fair", fault: "Fault noted" }[c] || "Used"; }
+
+  function matches(p) {
+    if (state.filter !== "all" && p.category !== state.filter) return false;
+    if (state.search) {
+      var q = state.search.toLowerCase();
+      var hay = (p.title + " " + p.description + " " + p.pills.join(" ") + " " + p.category + " " + p.price).toLowerCase();
+      if (hay.indexOf(q) === -1) return false;
+    }
+    return true;
+  }
+
+  function getVisible() {
+    var list = PRODUCTS.filter(matches);
+    if (state.sort === "cheapest") list.sort(function (a, b) { return a.price - b.price; });
+    else if (state.sort === "expensive") list.sort(function (a, b) { return b.price - a.price; });
+    else if (state.sort === "name") list.sort(function (a, b) { return a.title.localeCompare(b.title); });
+    return list;
+  }
+
+  function renderGrid() {
+    var visible = getVisible();
+    document.getElementById("stockCountNum").textContent = visible.length;
+
+    if (!visible.length) {
+      gridEl.innerHTML = '<div class="empty"><strong>Nothing matches that</strong>Try a different search or category.</div>';
+      return;
+    }
+    gridEl.innerHTML = visible.map(cardHTML).join("");
+    gridEl.querySelectorAll(".reveal").forEach(function (el, i) {
+      el.style.transitionDelay = Math.min(i * 35, 350) + "ms";
+      io.observe(el);
+    });
+    bindCards();
+  }
+
+  function bindCards() {
+    gridEl.querySelectorAll(".card").forEach(function (card) {
+      var id = card.getAttribute("data-id");
+
+      card.querySelector("[data-open]").addEventListener("click", function (e) { e.stopPropagation(); openDetail(id); });
+      card.querySelector("[data-watch]").addEventListener("click", function (e) {
+        e.stopPropagation();
+        var wasWatched = isWatched(id);
+        toggleWatch(id);
+        this.setAttribute("aria-pressed", isWatched(id));
+        if (!wasWatched) { this.classList.add("pop"); setTimeout(function () { }, 550); }
+      });
+
+      // media slider
+      var media = card.querySelector("[data-media]");
+      var imgs = media.querySelectorAll("img");
+      var count = media.querySelector("[data-count]");
+      var idx = 0;
+      function show(n) {
+        if (!imgs.length) return;
+        imgs[idx].classList.remove("active");
+        idx = (n + imgs.length) % imgs.length;
+        imgs[idx].classList.add("active");
+        if (count) count.textContent = (idx + 1) + " / " + imgs.length;
+      }
+      var prev = media.querySelector("[data-prev]");
+      var next = media.querySelector("[data-next]");
+      if (prev) prev.addEventListener("click", function (e) { e.stopPropagation(); show(idx - 1); });
+      if (next) next.addEventListener("click", function (e) { e.stopPropagation(); show(idx + 1); });
+
+      // 3d tilt
+      var t = { rx: 0, ry: 0 }, c = { rx: 0, ry: 0 }, raf = null;
+      function loop() {
+        c.rx += (t.rx - c.rx) * 0.14; c.ry += (t.ry - c.ry) * 0.14;
+        card.style.transform = 'perspective(1000px) rotateX(' + c.rx + 'deg) rotateY(' + c.ry + 'deg) scale3d(1.012,1.012,1.012)';
+        raf = requestAnimationFrame(loop);
+      }
+      card.addEventListener("mouseenter", function () { if (!raf) loop(); });
+      card.addEventListener("mousemove", function (e) {
+        var r = card.getBoundingClientRect();
+        t.ry = ((e.clientX - r.left) / r.width - 0.5) * 8;
+        t.rx = -((e.clientY - r.top) / r.height - 0.5) * 8;
+      });
+      card.addEventListener("mouseleave", function () {
+        t.rx = 0; t.ry = 0;
+        setTimeout(function () { if (raf) { cancelAnimationFrame(raf); raf = null; card.style.transform = ""; } }, 500);
+      });
+    });
+  }
+
+  /* ========== FILTERS ========== */
+  document.getElementById("chips").addEventListener("click", function (e) {
+    var btn = e.target.closest(".chip");
+    if (!btn) return;
+    state.filter = btn.getAttribute("data-cat");
+    document.querySelectorAll("#chips .chip").forEach(function (c) { c.setAttribute("aria-pressed", c === btn ? "true" : "false"); });
+    renderGrid();
+  });
+  document.getElementById("sortSelect").addEventListener("change", function () { state.sort = this.value; renderGrid(); });
+
+  var searchInput = document.getElementById("searchInput");
+  var searchTimer;
+  searchInput.addEventListener("input", function () {
+    clearTimeout(searchTimer);
+    var v = this.value;
+    searchTimer = setTimeout(function () { state.search = v.trim(); renderGrid(); }, 120);
+  });
+
+  // "/" to focus search
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "/" && document.activeElement !== searchInput) {
+      e.preventDefault(); searchInput.focus();
+    }
+    if (e.key === "Escape") {
+      if (detailOverlay.classList.contains("open")) closeDetail();
+      if (buyOverlay.classList.contains("open")) buyOverlay.classList.remove("open");
+      if (watchPanel.classList.contains("open")) closeWatch();
+      if (document.activeElement === searchInput) searchInput.blur();
+    }
+  });
+
+  // update chip counts
+  function updateChipCounts() {
+    var counts = { all: 0 };
+    PRODUCTS.forEach(function (p) { counts[p.category] = (counts[p.category] || 0) + 1; counts.all++; });
+    document.querySelectorAll("#chips .chip").forEach(function (c) {
+      var cat = c.getAttribute("data-cat");
+      var n = c.querySelector(".n");
+      if (n) n.textContent = counts[cat] || 0;
+    });
+  }
+
+  /* ========== DETAIL MODAL ========== */
+  var detailOverlay = document.getElementById("detailOverlay");
+  var detailTitle = document.getElementById("detailTitle");
+  var detailBody = document.getElementById("detailBody");
+  var lastFocus = null;
+
+  function openDetail(id) {
+    var p = PRODUCTS.filter(function (x) { return x.id === id; })[0];
+    if (!p) return;
+    lastFocus = document.activeElement;
+    detailTitle.textContent = p.title;
+    var specsHTML = p.specs.map(function (row) { return '<tr><td>' + escapeHTML(row[0]) + '</td><td>' + escapeHTML(row[1]) + '</td></tr>'; }).join("");
+    var altPrice = p.priceAlt ? '<div class="price-alt">' + escapeHTML(p.priceAlt) + '</div>' : "";
+    detailBody.innerHTML = '' +
+      '<p class="modal-desc">' + escapeHTML(p.description) + '</p>' +
+      '<table class="specs"><tbody>' + specsHTML + '</tbody></table>' +
+      (p.notes ? '<p class="card-note" style="margin-bottom:1rem;">' + escapeHTML(p.notes) + '</p>' : '') +
+      '<div class="modal-foot">' +
+        '<div><div class="modal-price">$' + formatPrice(p.price) + '</div>' + altPrice + '</div>' +
+        '<div class="buy-row">' +
+          '<button class="buy-btn primary" data-buy>Buy options →</button>' +
+          '<button class="buy-btn" data-watch2 aria-pressed="' + isWatched(p.id) + '">' + (isWatched(p.id) ? '♥ Saved' : '♡ Watchlist') + '</button>' +
+        '</div>' +
+      '</div>';
+    detailOverlay.classList.add("open");
+    document.body.style.overflow = "hidden";
+    detailBody.querySelector("[data-buy]").addEventListener("click", function () { openBuy(id); });
+    detailBody.querySelector("[data-watch2]").addEventListener("click", function () {
+      var was = isWatched(id);
+      toggleWatch(id);
+      this.textContent = isWatched(id) ? "♥ Saved" : "♡ Watchlist";
+      this.setAttribute("aria-pressed", isWatched(id));
+    });
+  }
+  function closeDetail() { detailOverlay.classList.remove("open"); document.body.style.overflow = ""; if (lastFocus) lastFocus.focus(); }
+  detailOverlay.addEventListener("click", function (e) { if (e.target === detailOverlay || e.target.hasAttribute("data-close-detail")) closeDetail(); });
+
+  /* ========== BUY MODAL ========== */
+  var buyOverlay = document.getElementById("buyOverlay");
+  var buySub = document.getElementById("buySub");
+  var buyEmail = document.getElementById("buyEmail");
+  function openBuy(id) {
+    var p = PRODUCTS.filter(function (x) { return x.id === id; })[0];
+    if (!p) return;
+    buySub.textContent = p.title + " — $" + formatPrice(p.price);
+    document.getElementById("buyFb").href = "https://www.facebook.com";
+    document.getElementById("buyEbay").href = "https://www.ebay.com";
+    var subject = encodeURIComponent("ReByte enquiry: " + p.title);
+    var body = encodeURIComponent("Hi ReByte, I'm interested in the " + p.title + " ($" + formatPrice(p.price) + ").");
+    buyEmail.href = "mailto:rebyteofficial@gmail.com?subject=" + subject + "&body=" + body;
+    buyOverlay.classList.add("open");
+  }
+  buyOverlay.addEventListener("click", function (e) { if (e.target === buyOverlay || e.target.hasAttribute("data-close-buy")) buyOverlay.classList.remove("open"); });
+
+  /* ========== WATCHLIST PANEL ========== */
+  var watchPanel = document.getElementById("watchPanel");
+  var watchList = document.getElementById("watchList");
+  var watchCount = document.getElementById("watchCount");
+  var watchPill = document.getElementById("watchPill");
+  function renderWatchCount() { watchCount.textContent = String(state.watch.length); }
+  function syncWatchButtons() {
+    gridEl.querySelectorAll(".card").forEach(function (card) {
+      var id = card.getAttribute("data-id");
+      var btn = card.querySelector("[data-watch]");
+      if (btn) btn.setAttribute("aria-pressed", isWatched(id));
+    });
+  }
+  function renderWatchList() {
+    if (!state.watch.length) { watchList.innerHTML = '<div class="panel-empty">No saved items yet. Tap the ♥ on any card.</div>'; return; }
+    var items = state.watch.map(function (id) { return PRODUCTS.filter(function (p) { return p.id === id; })[0]; }).filter(Boolean);
+    watchList.innerHTML = items.map(function (p) {
+      var img = p.images && p.images[0] ? p.images[0] : "";
+      return '<div class="saved-item"><img src="' + escapeAttr(img) + '" alt=""><div class="saved-meta"><strong>' + escapeHTML(p.title) + '</strong><span>$' + formatPrice(p.price) + '</span></div><button class="saved-remove" data-remove="' + p.id + '" aria-label="Remove">✕</button></div>';
+    }).join("");
+  }
+  watchList.addEventListener("click", function (e) { var btn = e.target.closest("[data-remove]"); if (btn) toggleWatch(btn.getAttribute("data-remove")); });
+  watchPill.addEventListener("click", function () {
+    var open = watchPanel.classList.toggle("open");
+    watchPill.setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) renderWatchList();
+  });
+  function closeWatch() { watchPanel.classList.remove("open"); watchPill.setAttribute("aria-expanded", "false"); }
+  document.getElementById("watchClose").addEventListener("click", closeWatch);
+
+  /* ========== UTIL ========== */
+  function formatPrice(n) { return Number(n).toFixed(2); }
+  function escapeHTML(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function escapeAttr(s) { return escapeHTML(s); }
+
+  /* ========== EASTER EGG: type "rebyte" ========== */
+  var typed = "";
+  document.addEventListener("keydown", function (e) {
+    if (e.target.matches && e.target.matches("input, textarea, select")) return;
+    if (e.key && e.key.length === 1) {
+      typed = (typed + e.key.toLowerCase()).slice(-6);
+      if (typed === "rebyte") { confetti(); toast("🎉 Hi from the ReByte crew!"); typed = ""; }
+    }
+  });
+
+  /* ========== THREE.JS SOFT ORBS ========== */
+  if (window.WebGLRenderingContext && typeof THREE !== "undefined") {
+    var canvas = document.getElementById("webgl-canvas");
+    var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    var scene = new THREE.Scene();
+    var camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.z = 14;
+    var orbs = [];
+    for (var i = 0; i < 5; i++) {
+      var geo = new THREE.SphereGeometry(1.2 + Math.random() * 1.4, 32, 32);
+      var mat = new THREE.MeshBasicMaterial({ color: i % 2 ? 0x00f0ff : 0xff0080, transparent: true, opacity: 0.08 });
+      var mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set((Math.random() - .5) * 14, (Math.random() - .5) * 10, (Math.random() - .5) * 6 - 4);
+      mesh.userData = { speed: .001 + Math.random() * .002, phase: Math.random() * Math.PI * 2 };
+      scene.add(mesh); orbs.push(mesh);
+    }
+    var mx = 0, my = 0;
+    window.addEventListener("mousemove", function (e) {
+      mx = (e.clientX - window.innerWidth / 2) * 0.0008;
+      my = (e.clientY - window.innerHeight / 2) * 0.0008;
+    }, { passive: true });
+    var id;
+    function animate() {
+      id = requestAnimationFrame(animate);
+      var t = performance.now() * 0.001;
+      orbs.forEach(function (o) {
+        o.position.y += Math.sin(t * o.userData.speed * 100 + o.userData.phase) * 0.004;
+        o.position.x += Math.cos(t * o.userData.speed * 80 + o.userData.phase) * 0.003;
+        o.rotation.x += 0.001; o.rotation.y += 0.0015;
+      });
+      camera.position.x += (mx * 4 - camera.position.x) * 0.04;
+      camera.position.y += (-my * 4 - camera.position.y) * 0.04;
+      camera.lookAt(0, 0, 0);
+      renderer.render(scene, camera);
+    }
+    animate();
+    document.addEventListener("visibilitychange", function () { if (document.hidden) cancelAnimationFrame(id); else animate(); });
+    window.addEventListener("resize", function () {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  }
+
+  /* ========== BOOT ========== */
+  updateChipCounts();
+  renderGrid();
+  renderWatchCount();
+})();
+</script>
+</body>
+</html>

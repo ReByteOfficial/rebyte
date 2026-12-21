@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/x-icon" href="./favicon.ico">
+<link rel="shortcut icon" type="image/x-icon" href="./favicon.ico">
+<title>ReByte | Refurbished Laptops, Macs & Tech</title>
+<meta name="description" content="ReByte — refurbished laptops, MacBooks, iMacs and desktops, tested and priced fairly. Local pickup in Byford.">
+<meta property="og:title" content="ReByte | Refurbished Laptops, Macs & Tech">
+<meta property="og:description" content="Fair deals on quality pre-owned laptops. Fully refurbished, stress-tested, ready for work.">
+<meta property="og:type" content="website">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root {
+    --aqua: #00f0ff;
+    --pink: #ff0080;
+    --aqua-soft: rgba(0, 240, 255, .18);
+    --pink-soft: rgba(255, 0, 128, .16);
+    --ink: #f5f7fb;
+    --muted: #9aa3b2;
+    --bg-1: #0b0f1a;
+    --bg-2: #101622;
+    --glass: rgba(255, 255, 255, .055);
+    --glass-strong: rgba(255, 255, 255, .09);
+    --glass-border: rgba(255, 255, 255, .14);
+    --glass-border-strong: rgba(255, 255, 255, .26);
+    --radius-lg: 34px;
+    --radius-md: 22px;
+    --radius-sm: 14px;
+    --ease: cubic-bezier(.22, 1, .36, 1);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(1200px 700px at 12% -10%, rgba(0, 240, 255, .10), transparent 60%),
+      radial-gradient(1000px 600px at 92% 8%, rgba(255, 0, 128, .09), transparent 60%),
+      radial-gradient(900px 700px at 50% 110%, rgba(120, 90, 255, .08), transparent 60%),
+      linear-gradient(180deg, var(--bg-1), var(--bg-2));
+    background-attachment: fixed;
+    min-height: 100vh;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; cursor: pointer; }
+
+  /* ---------- soft moving light fields behind everything ---------- */
+  #webgl-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; opacity: .55; }
+  .field { position: fixed; border-radius: 50%; filter: blur(110px); pointer-events: none; z-index: 0; mix-blend-mode: screen; }
+  .field.f1 { width: 520px; height: 520px; left: -140px; top: -60px; background: radial-gradient(circle, rgba(0,240,255,.35), transparent 68%); animation: drift1 22s ease-in-out infinite alternate; }
+  .field.f2 { width: 560px; height: 560px; right: -180px; top: 30%; background: radial-gradient(circle, rgba(255,0,128,.32), transparent 68%); animation: drift2 26s ease-in-out infinite alternate; }
+  .field.f3 { width: 420px; height: 420px; left: 35%; bottom: -180px; background: radial-gradient(circle, rgba(120,90,255,.28), transparent 68%); animation: drift3 20s ease-in-out infinite alternate; }
+  @keyframes drift1 { to { transform: translate(80px, 60px) scale(1.15); } }
+  @keyframes drift2 { to { transform: translate(-70px, 50px) scale(1.1); } }
+  @keyframes drift3 { to { transform: translate(60px, -50px) scale(1.2); } }
+
+  .container { position: relative; z-index: 2; max-width: 1180px; margin: 0 auto; padding: 1.75rem 1.4rem 4rem; animation: pageIn .9s var(--ease) both; }
+  @keyframes pageIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+
+  /* ---------- liquid glass surface (calm, not neon) ---------- */
+  .liquid {
+    position: relative;
+    background: var(--glass);
+    backdrop-filter: blur(26px) saturate(180%);
+    -webkit-backdrop-filter: blur(26px) saturate(180%);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-lg);
+    box-shadow:
+      0 1px 0 rgba(255,255,255,.35) inset,
+      0 -1px 0 rgba(255,255,255,.06) inset,
+      0 24px 60px rgba(0,0,0,.45);
+    overflow: hidden;
+    isolation: isolate;
+  }
+  .liquid > .blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(46px);
+    opacity: .55;
+    z-index: 0;
+    pointer-events: none;
+    will-change: transform;
+  }
+  .liquid > .blob.b-a { width: 260px; height: 260px; background: radial-gradient(circle, rgba(0,240,255,.45), transparent 65%); top: -80px; left: -60px; animation: blobA 14s ease-in-out infinite alternate; }
+  .liquid > .blob.b-p { width: 300px; height: 300px; background: radial-gradient(circle, rgba(255,0,128,.40), transparent 65%); bottom: -110px; right: -70px; animation: blobP 17s ease-in-out infinite alternate; }
+  @keyframes blobA { to { transform: translate(40px, 30px) scale(1.15) rotate(20deg); } }
+  @keyframes blobP { to { transform: translate(-40px, -30px) scale(1.1) rotate(-18deg); } }
+  .liquid > * { position: relative; z-index: 1; }
+
+  /* ---------- header ---------- */
+  .header-wrap { position: sticky; top: 1.1rem; z-index: 50; margin-bottom: 2rem; }
+  header.bar {
+    display: flex; align-items: center; gap: 1rem;
+    padding: .7rem .9rem .7rem 1.2rem;
+    border-radius: 999px;
+    background: rgba(255,255,255,.06);
+    backdrop-filter: blur(30px) saturate(180%);
+    -webkit-backdrop-filter: blur(30px) saturate(180%);
+    border: 1px solid var(--glass-border);
+    box-shadow: 0 1px 0 rgba(255,255,255,.4) inset, 0 18px 40px rgba(0,0,0,.4);
+    transition: padding .35s var(--ease), box-shadow .35s var(--ease);
+  }
+  .brand { display: flex; align-items: center; gap: .55rem; font-weight: 800; font-size: 1.08rem; letter-spacing: -.01em; }
+  .brand-dot {
+    width: 30px; height: 30px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--aqua), var(--pink));
+    box-shadow: 0 6px 18px rgba(0,240,255,.35);
+    display: grid; place-items: center;
+    font-weight: 900; font-size: .85rem; color: #04121a;
+    animation: brandBob 4s var(--ease) infinite;
+  }
+  @keyframes brandBob { 0%,100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-3px) rotate(-4deg); } }
+  nav.links { margin-left: auto; display: flex; gap: .25rem; }
+  nav.links a {
+    padding: .5rem .9rem; border-radius: 999px; font-size: .88rem; font-weight: 600;
+    color: var(--muted); transition: color .25s, background .25s;
+  }
+  nav.links a:hover, nav.links a.active { color: #fff; background: rgba(255,255,255,.08); }
+  .cta {
+    display: inline-flex; align-items: center; gap: .45rem;
+    padding: .55rem 1.05rem; border-radius: 999px; font-size: .86rem; font-weight: 700;
+    color: #051118; background: linear-gradient(135deg, #d6fbff, var(--aqua));
+    box-shadow: 0 6px 18px rgba(0,240,255,.28);
+    transition: transform .35s var(--spring), box-shadow .35s var(--ease);
+  }
+  .cta:hover { transform: translateY(-2px) scale(1.04); box-shadow: 0 10px 26px rgba(0,240,255,.4); }
+  .cta.pink { background: linear-gradient(135deg, #ffd3e6, var(--pink)); box-shadow: 0 6px 18px rgba(255,0,128,.28); }
+  .cta.pink:hover { box-shadow: 0 10px 26px rgba(255,0,128,.4); }
+
+  /* ---------- hero ---------- */
+  .hero { display: grid; grid-template-columns: 1.15fr .85fr; gap: 1.4rem; margin-bottom: 2.2rem; }
+  .hero-main { padding: 3.4rem 2.6rem; display: flex; flex-direction: column; gap: 1.1rem; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: .5rem;
+    padding: .4rem .85rem; border-radius: 999px;
+    background: rgba(0,240,255,.10); border: 1px solid rgba(0,240,255,.22);
+    color: #bdf7ff; font-size: .78rem; font-weight: 700; letter-spacing: .02em;
+    width: fit-content;
+  }
+  .eyebrow .pulse-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--aqua); animation: pulseDot 1.8s ease-in-out infinite; }
+  @keyframes pulseDot { 0%,100% { box-shadow: 0 0 0 0 rgba(0,240,255,.5); } 50% { box-shadow: 0 0 0 6px rgba(0,240,255,0); } }
+  .hero-main h1 {
+    font-size: clamp(2.1rem, 4.6vw, 3.4rem); font-weight: 900; letter-spacing: -1.5px; line-height: 1.06;
+  }
+  .hero-main h1 .grad-aqua {
+    background: linear-gradient(120deg, #d8fbff, var(--aqua) 70%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .hero-main h1 .grad-pink {
+    background: linear-gradient(120deg, #ffd3e6, var(--pink) 70%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .hero-main p { color: var(--muted); font-size: 1.02rem; max-width: 46ch; line-height: 1.6; }
+  .hero-cta { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: .4rem; }
+  .hero-side { padding: 2rem 1.8rem; display: flex; flex-direction: column; gap: 1rem; }
+  .stat { display: flex; align-items: baseline; gap: .6rem; }
+  .stat .num { font-size: 2.2rem; font-weight: 900; letter-spacing: -1px; background: linear-gradient(135deg, var(--aqua), var(--pink)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .stat .lbl { color: var(--muted); font-size: .86rem; }
+  .hero-side .divider { height: 1px; background: rgba(255,255,255,.1); }
+
+  /* ---------- section title ---------- */
+  .sec-head { display: flex; align-items: end; justify-content: space-between; gap: 1rem; margin: 2.6rem 0 1.2rem; flex-wrap: wrap; }
+  .sec-head h2 { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 900; letter-spacing: -.8px; }
+  .sec-head p { color: var(--muted); font-size: .92rem; }
+
+  /* ---------- cards ---------- */
+  .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.2rem; }
+  .feature-card { padding: 1.8rem 1.6rem; cursor: pointer; transition: transform .5s var(--spring), border-color .4s var(--ease); }
+  .feature-card:hover { transform: translateY(-6px) scale(1.015); border-color: var(--glass-border-strong); }
+  .feature-card .ico { font-size: 2rem; margin-bottom: .7rem; display: inline-block; transition: transform .5s var(--spring); }
+  .feature-card:hover .ico { transform: rotate(-8deg) scale(1.15); }
+  .feature-card h3 { font-size: 1.12rem; font-weight: 800; margin-bottom: .4rem; }
+  .feature-card p { color: var(--muted); font-size: .9rem; line-height: 1.55; }
+  .feature-card .more { margin-top: 1rem; font-size: .82rem; font-weight: 700; color: var(--aqua); display: inline-flex; gap: .35rem; align-items: center; }
+  .feature-card:hover .more .arrow { transform: translateX(4px); }
+  .feature-card .more .arrow { transition: transform .35s var(--ease); }
+
+  /* ---------- trade-in form ---------- */
+  .trade { padding: 2.4rem 2.2rem; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: .9rem; }
+  .field { display: flex; flex-direction: column; gap: .35rem; }
+  .field label { font-size: .78rem; font-weight: 700; color: var(--muted); letter-spacing: .03em; text-transform: uppercase; }
+  input, select, textarea {
+    width: 100%; padding: .95rem 1.05rem; color: var(--ink);
+    background: rgba(255,255,255,.045); border: 1px solid var(--glass-border);
+    border-radius: var(--radius-sm); font-size: .95rem; outline: none;
+    transition: border-color .3s var(--ease), background .3s var(--ease), box-shadow .3s var(--ease);
+  }
+  input::placeholder, textarea::placeholder { color: #7a8294; }
+  input:focus, select:focus, textarea:focus {
+    border-color: rgba(0,240,255,.55);
+    background: rgba(255,255,255,.07);
+    box-shadow: 0 0 0 3px rgba(0,240,255,.12);
+  }
+  select option { background: #0d1320; color: #fff; }
+  textarea { min-height: 120px; resize: vertical; font-family: inherit; }
+  .submit-row { margin-top: .9rem; display: flex; gap: .7rem; align-items: center; flex-wrap: wrap; }
+  .submit-note { font-size: .8rem; color: var(--muted); }
+
+  /* ---------- footer ---------- */
+  footer { margin-top: 3rem; padding: 1.8rem 1.6rem; border-radius: var(--radius-lg); display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; align-items: center; }
+  footer .fbrand { font-weight: 900; font-size: 1.1rem; background: linear-gradient(135deg, var(--aqua), var(--pink)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  footer .fmeta { color: var(--muted); font-size: .84rem; }
+  footer a { color: var(--aqua); font-weight: 600; }
+
+  /* ---------- buttons ---------- */
+  .btn {
+    position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
+    padding: .95rem 1.6rem; border-radius: 999px; font-size: .94rem; font-weight: 800;
+    color: #051118; background: linear-gradient(135deg, #d6fbff, var(--aqua));
+    border: 1px solid rgba(255,255,255,.4);
+    box-shadow: 0 8px 22px rgba(0,240,255,.25);
+    transition: transform .4s var(--spring), box-shadow .4s var(--ease), filter .3s var(--ease);
+    overflow: hidden; isolation: isolate;
+  }
+  .btn:hover { transform: translateY(-3px) scale(1.03); box-shadow: 0 12px 30px rgba(0,240,255,.4); }
+  .btn:active { transform: translateY(-1px) scale(.99); }
+  .btn.pink { background: linear-gradient(135deg, #ffd3e6, var(--pink)); box-shadow: 0 8px 22px rgba(255,0,128,.25); }
+  .btn.pink:hover { box-shadow: 0 12px 30px rgba(255,0,128,.4); }
+  .btn.ghost { background: rgba(255,255,255,.06); color: var(--ink); border: 1px solid var(--glass-border-strong); box-shadow: none; }
+  .btn.ghost:hover { background: rgba(255,255,255,.1); box-shadow: 0 8px 20px rgba(0,0,0,.3); }
+  .btn::after {
+    content: ''; position: absolute; inset: 0; z-index: -1;
+    background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.45) 50%, transparent 70%);
+    transform: translateX(-110%); transition: transform .8s var(--ease);
+  }
+  .btn:hover::after { transform: translateX(110%); }
+
+  /* ---------- modal ---------- */
+  .overlay {
+    position: fixed; inset: 0; z-index: 100;
+    background: rgba(6, 10, 18, .6);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    display: flex; align-items: center; justify-content: center; padding: 1.2rem;
+    opacity: 0; pointer-events: none;
+    transition: opacity .35s var(--ease);
+  }
+  .overlay.open { opacity: 1; pointer-events: auto; }
+  .modal {
+    width: 100%; max-width: 640px; max-height: 88vh; overflow-y: auto;
+    padding: 2.2rem 2rem;
+    transform: translateY(14px) scale(.96); opacity: .6;
+    transition: transform .45s var(--spring), opacity .35s var(--ease);
+  }
+  .overlay.open .modal { transform: none; opacity: 1; }
+  .modal h2 { font-size: 1.4rem; font-weight: 900; margin-bottom: .6rem; letter-spacing: -.4px; }
+  .modal p { color: var(--muted); line-height: 1.6; font-size: .95rem; }
+  .modal ul { margin-top: 1rem; list-style: none; display: flex; flex-direction: column; gap: .55rem; }
+  .modal li { display: flex; gap: .6rem; align-items: flex-start; font-size: .92rem; }
+  .modal li::before { content: '✓'; color: var(--aqua); font-weight: 900; }
+  .modal-close {
+    position: absolute; top: 1rem; right: 1rem;
+    width: 34px; height: 34px; border-radius: 50%;
+    background: rgba(255,255,255,.08); border: 1px solid var(--glass-border);
+    color: var(--ink); display: grid; place-items: center;
+    transition: transform .35s var(--spring), background .3s;
+  }
+  .modal-close:hover { transform: rotate(90deg) scale(1.08); background: rgba(255,0,128,.25); }
+
+  /* ---------- toast ---------- */
+  .toast-wrap { position: fixed; bottom: 1.4rem; left: 50%; transform: translateX(-50%); z-index: 200; display: flex; flex-direction: column; gap: .5rem; align-items: center; pointer-events: none; }
+  .toast {
+    padding: .7rem 1.1rem; border-radius: 999px; font-size: .86rem; font-weight: 700;
+    background: rgba(16, 22, 34, .9); border: 1px solid var(--glass-border-strong);
+    color: var(--ink); box-shadow: 0 12px 30px rgba(0,0,0,.5);
+    animation: toastIn .35s var(--spring) both;
+  }
+  .toast.out { animation: toastOut .3s var(--ease) both; }
+  @keyframes toastIn { from { opacity: 0; transform: translateY(10px) scale(.94); } to { opacity: 1; transform: none; } }
+  @keyframes toastOut { to { opacity: 0; transform: translateY(8px) scale(.96); } }
+
+  /* ---------- easter egg confetti ---------- */
+  .confetti { position: fixed; inset: 0; z-index: 150; pointer-events: none; overflow: hidden; }
+  .confetti span { position: absolute; width: 8px; height: 14px; border-radius: 3px; will-change: transform, opacity; animation: confettiFall linear forwards; }
+  @keyframes confettiFall {
+    0% { transform: translate3d(0, -20px, 0) rotate(0); opacity: 1; }
+    100% { transform: translate3d(var(--dx, 0px), 110vh, 0) rotate(var(--rot, 540deg)); opacity: 0; }
+  }
+
+  .reveal { opacity: 0; transform: translateY(18px); }
+  .reveal.in { opacity: 1; transform: none; transition: opacity .8s var(--ease), transform .8s var(--ease); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+    .reveal { opacity: 1; transform: none; }
+  }
+  @media (max-width: 820px) {
+    .hero { grid-template-columns: 1fr; }
+    .hero-main { padding: 2.4rem 1.6rem; }
+    .form-row { grid-template-columns: 1fr; }
+    nav.links { display: none; }
+    .trade { padding: 1.8rem 1.2rem; }
+  }
+  @media (max-width: 520px) {
+    .container { padding: 1rem .9rem 3rem; }
+    .hero-main h1 { font-size: 2rem; }
+    .header-wrap { top: .6rem; }
+    header.bar { padding: .55rem .6rem .55rem .8rem; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="webgl-canvas"></canvas>
+<div class="field f1"></div>
+<div class="field f2"></div>
+<div class="field f3"></div>
+
+<div class="container">
+  <div class="header-wrap">
+    <header class="bar">
+      <a class="brand" href="./index.html">
+        <span class="brand-dot">R</span> ReByte
+      </a>
+      <nav class="links">
+        <a href="./macbooks.html">Stock</a>
+        <a href="#guide">Buying Guide</a>
+        <a href="#trade">Trade-In</a>
+      </nav>
+      <a href="./macbooks.html" class="cta">Browse stock →</a>
+    </header>
+  </div>
+
+  <section class="hero">
+    <div class="liquid hero-main reveal">
+      <span class="eyebrow"><span class="pulse-dot"></span> Fresh stock added weekly</span>
+      <h1>Laptops that just <span class="grad-aqua">work</span> — at prices that <span class="grad-pink">don't sting</span>.</h1>
+      <p>Fully refurbished machines, stress-tested and ready for study, work, or the couch. Hand-picked by a small local setup — not a warehouse.</p>
+      <div class="hero-cta">
+        <a href="./macbooks.html" class="btn">See what's in stock</a>
+        <a href="#trade" class="btn ghost">Trade in your old tech</a>
+      </div>
+    </div>
+    <div class="liquid hero-side reveal">
+      <div class="blob b-a"></div>
+      <div class="blob b-p"></div>
+      <div class="stat"><span class="num" data-count="17">0</span><span class="lbl">machines in stock right now</span></div>
+      <div class="divider"></div>
+      <div class="stat"><span class="num" data-count="2" data-suffix="yr">0</span><span class="lbl">average age of our laptops</span></div>
+      <div class="divider"></div>
+      <div class="stat"><span class="num" data-count="100" data-suffix="%">0</span><span class="lbl">tested before listing</span></div>
+    </div>
+  </section>
+
+  <div class="sec-head" id="guide">
+    <div>
+      <h2>Not sure what to pick?</h2>
+      <p>Quick guides to help you land on the right laptop.</p>
+    </div>
+  </div>
+  <div class="grid3">
+    <div class="liquid feature-card reveal" data-guide="student">
+      <div class="blob b-a"></div>
+      <div class="blob b-p"></div>
+      <span class="ico">🎓</span>
+      <h3>For students</h3>
+      <p>Long battery, light weight, and enough poke for essays, tabs and Zoom calls.</p>
+      <span class="more">Open guide <span class="arrow">→</span></span>
+    </div>
+    <div class="liquid feature-card reveal" data-guide="senior">
+      <div class="blob b-a"></div>
+      <div class="blob b-p"></div>
+      <span class="ico">👓</span>
+      <h3>For everyday use</h3>
+      <p>Big clear screens, familiar Windows, and zero fuss to get going.</p>
+      <span class="more">Open guide <span class="arrow">→</span></span>
+    </div>
+    <div class="liquid feature-card reveal" data-guide="gamer">
+      <div class="blob b-a"></div>
+      <div class="blob b-p"></div>
+      <span class="ico">🎮</span>
+      <h3>For play</h3>
+      <p>Discrete graphics picks for 1080p gaming and light editing without the sticker shock.</p>
+      <span class="more">Open guide <span class="arrow">→</span></span>
+    </div>
+  </div>
+
+  <div class="sec-head" id="trade">
+    <div>
+      <h2>Trade in your old tech</h2>
+      <p>Got a laptop or iPad sitting in a drawer? Turn it into cash or store credit.</p>
+    </div>
+  </div>
+  <div class="liquid trade reveal">
+    <div class="blob b-a"></div>
+    <div class="blob b-p"></div>
+    <form id="tradeForm" action="https://formspree.io/f/mrendqvr" method="POST">
+      <input type="hidden" name="_replyto" value="rebyteofficial@gmail.com">
+      <div class="form-row">
+        <div class="field">
+          <label>Your name</label>
+          <input type="text" name="name" placeholder="Jane Doe" required>
+        </div>
+        <div class="field">
+          <label>Phone or email</label>
+          <input type="text" name="contact" placeholder="jane@email.com" required>
+        </div>
+        <div class="field">
+          <label>What do you need?</label>
+          <select name="request_type" required>
+            <option value="" disabled selected>Choose one…</option>
+            <option value="Notify Me When In Stock">Notify me when stock arrives</option>
+            <option value="Trade-In Laptop / iPad">Trade-in a laptop or iPad</option>
+            <option value="Trade-In Windows Laptop / PC">Trade-in a Windows laptop or PC</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Device model & details</label>
+          <input type="text" name="model" placeholder="e.g. MacBook Air 2017, i5, 8GB" required>
+        </div>
+      </div>
+      <div class="field" style="margin-top:.9rem;">
+        <label>Tell us more</label>
+        <textarea name="details" placeholder="What you're after, or condition of your trade-in…" required></textarea>
+      </div>
+      <div class="submit-row">
+        <button type="submit" class="btn pink">Send it through</button>
+        <span class="submit-note">We reply within a day. Usually sooner.</span>
+      </div>
+    </form>
+  </div>
+
+  <footer class="liquid">
+    <div class="fbrand">ReByte</div>
+    <div class="fmeta">Direct support: <a href="mailto:rebyteofficial@gmail.com">rebyteofficial@gmail.com</a></div>
+    <div class="fmeta">&copy; 2026 ReByte</div>
+  </footer>
+</div>
+
+<!-- Guide modal -->
+<div class="overlay" id="guideOverlay" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+  <div class="liquid modal">
+    <button class="modal-close" data-close-guide aria-label="Close">✕</button>
+    <div id="guideBody"></div>
+  </div>
+</div>
+
+<!-- Toast layer -->
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var GUIDES = {
+    student: '<h2 id="guideTitle">For students</h2><p>You need battery life, a bright screen, and enough RAM to survive 40 browser tabs.</p><ul><li><strong>Memory:</strong> 8–16GB RAM</li><li><strong>Storage:</strong> 256GB SSD or bigger</li><li><strong>Good picks in stock:</strong> Dell Latitude 7420, Lenovo IdeaPad S145 i7</li></ul>',
+    senior: '<h2 id="guideTitle">For everyday use</h2><p>Comfort beats spec here. You want a clear display, a familiar OS, and predictable reliability.</p><ul><li><strong>Screen:</strong> 14" or 15.6" Full HD</li><li><strong>Setup:</strong> Windows 10/11, no bloat</li><li><strong>Good picks in stock:</strong> HP ProBook 450 G1, ASUS VivoBook 15 i3</li></ul>',
+    gamer: '<h2 id="guideTitle">For play</h2><p>1080p gaming without the new-laptop tax. Discrete graphics or a solid GPU swap.</p><ul><li><strong>Look for:</strong> discrete GPU (GTX / RTX / Iris Xe for light)</li><li><strong>Our GPU pick:</strong> GIGABYTE RTX 2070 SUPER</li><li><strong>Budget pick:</strong> ASUS VivoBook X509JA i7</li></ul>'
+  };
+  var guideOverlay = document.getElementById("guideOverlay");
+  var guideBody = document.getElementById("guideBody");
+  function openGuide(k) {
+    guideBody.innerHTML = GUIDES[k] || "";
+    guideOverlay.classList.add("open");
+    document.body.style.overflow = "hidden";
+  }
+  function closeGuide() { guideOverlay.classList.remove("open"); document.body.style.overflow = ""; }
+  document.querySelectorAll("[data-guide]").forEach(function (el) {
+    el.addEventListener("click", function () { openGuide(el.getAttribute("data-guide")); });
+  });
+  guideOverlay.addEventListener("click", function (e) {
+    if (e.target === guideOverlay || e.target.hasAttribute("data-close-guide")) closeGuide();
+  });
+
+  /* reveal on scroll */
+  var io = new IntersectionObserver(function (es) {
+    es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
+  }, { threshold: .12 });
+  document.querySelectorAll(".reveal").forEach(function (el) { io.observe(el); });
+
+  /* count-up numbers */
+  var counted = new WeakSet();
+  function animateCount(el) {
+    if (counted.has(el)) return;
+    counted.add(el);
+    var target = parseInt(el.getAttribute("data-count"), 10) || 0;
+    var suffix = el.getAttribute("data-suffix") || "";
+    var start = performance.now(), dur = 1200;
+    function tick(now) {
+      var p = Math.min(1, (now - start) / dur);
+      var eased = 1 - Math.pow(1 - p, 3);
+      el.textContent = Math.round(target * eased) + suffix;
+      if (p < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+  var io2 = new IntersectionObserver(function (es) {
+    es.forEach(function (e) { if (e.isIntersecting) animateCount(e.target); });
+  }, { threshold: .5 });
+  document.querySelectorAll("[data-count]").forEach(function (el) { io2.observe(el); });
+
+  /* toast helper */
+  var toastWrap = document.getElementById("toastWrap");
+  function toast(msg) {
+    var t = document.createElement("div");
+    t.className = "toast";
+    t.textContent = msg;
+    toastWrap.appendChild(t);
+    setTimeout(function () { t.classList.add("out"); setTimeout(function () { t.remove(); }, 320); }, 2200);
+  }
+
+  /* form */
+  var form = document.getElementById("tradeForm");
+  form.addEventListener("submit", function (e) {
+    var req = form.querySelectorAll("[required]");
+    var ok = true;
+    req.forEach(function (f) {
+      if (!f.value.trim()) {
+        f.style.borderColor = "rgba(255,0,128,.7)";
+        f.style.boxShadow = "0 0 0 3px rgba(255,0,128,.18)";
+        ok = false;
+      } else {
+        f.style.borderColor = "";
+        f.style.boxShadow = "";
+      }
+    });
+    if (!ok) { e.preventDefault(); toast("A couple of fields need a quick fill 👀"); }
+    else { toast("Sending… we'll be in touch 🌊"); }
+  });
+
+  /* easter egg: type "rebyte" anywhere */
+  var typed = "";
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") { if (guideOverlay.classList.contains("open")) closeGuide(); }
+    if (e.key && e.key.length === 1) {
+      typed = (typed + e.key.toLowerCase()).slice(-6);
+      if (typed === "rebyte") { confetti(); toast("🎉 Hi from the ReByte crew!"); }
+    }
+  });
+
+  /* confetti burst */
+  var COLORS = ["#00f0ff", "#ff0080", "#7b5cff", "#ffffff", "#bdf7ff", "#ffd3e6"];
+  function confetti() {
+    var layer = document.createElement("div");
+    layer.className = "confetti";
+    document.body.appendChild(layer);
+    for (var i = 0; i < 60; i++) {
+      var s = document.createElement("span");
+      s.style.left = (Math.random() * 100) + "vw";
+      s.style.top = "-20px";
+      s.style.background = COLORS[i % COLORS.length];
+      s.style.setProperty("--dx", (Math.random() * 200 - 100) + "px");
+      s.style.setProperty("--rot", (Math.random() * 720 + 360) + "deg");
+      s.style.animationDuration = (Math.random() * 1.6 + 1.4) + "s";
+      s.style.animationDelay = (Math.random() * .25) + "s";
+      layer.appendChild(s);
+    }
+    setTimeout(function () { layer.remove(); }, 3200);
+  }
+
+  /* three.js soft floating orbs (very subtle) */
+  if (window.WebGLRenderingContext && typeof THREE !== "undefined") {
+    var canvas = document.getElementById("webgl-canvas");
+    var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    var scene = new THREE.Scene();
+    var camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.z = 14;
+    var orbs = [];
+    for (var i = 0; i < 5; i++) {
+      var geo = new THREE.SphereGeometry(1.2 + Math.random() * 1.4, 32, 32);
+      var mat = new THREE.MeshBasicMaterial({
+        color: i % 2 ? 0x00f0ff : 0xff0080,
+        transparent: true, opacity: 0.08,
+        wireframe: false
+      });
+      var mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set((Math.random() - .5) * 14, (Math.random() - .5) * 10, (Math.random() - .5) * 6 - 4);
+      mesh.userData = { speed: .001 + Math.random() * .002, phase: Math.random() * Math.PI * 2 };
+      scene.add(mesh); orbs.push(mesh);
+    }
+    var mx = 0, my = 0;
+    window.addEventListener("mousemove", function (e) {
+      mx = (e.clientX - window.innerWidth / 2) * 0.0008;
+      my = (e.clientY - window.innerHeight / 2) * 0.0008;
+    }, { passive: true });
+    var id;
+    function animate() {
+      id = requestAnimationFrame(animate);
+      var t = performance.now() * 0.001;
+      orbs.forEach(function (o) {
+        o.position.y += Math.sin(t * o.userData.speed * 100 + o.userData.phase) * 0.004;
+        o.position.x += Math.cos(t * o.userData.speed * 80 + o.userData.phase) * 0.003;
+        o.rotation.x += 0.001; o.rotation.y += 0.0015;
+      });
+      camera.position.x += (mx * 4 - camera.position.x) * 0.04;
+      camera.position.y += (-my * 4 - camera.position.y) * 0.04;
+      camera.lookAt(0, 0, 0);
+      renderer.render(scene, camera);
+    }
+    animate();
+    document.addEventListener("visibilitychange", function () { if (document.hidden) cancelAnimationFrame(id); else animate(); });
+    window.addEventListener("resize", function () {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  }
+})();
+</script>
+</body>
+</html>
