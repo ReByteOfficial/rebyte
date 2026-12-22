@@ -73,7 +73,7 @@
   @keyframes blobP{to{transform:translate(-40px,-30px) scale(1.1) rotate(-18deg)}}
   .liquid>*{position:relative;z-index:1}
 
-  /* ---------- DOCK NAV (unique to macbooks) ---------- */
+  /* ---------- HEADER / DOCK NAV ---------- */
   .header-wrap{position:sticky;top:.9rem;z-index:50;margin-bottom:1.6rem}
   header.bar{
     display:flex;align-items:center;gap:1rem;padding:.55rem .6rem .55rem .9rem;border-radius:999px;
@@ -123,7 +123,6 @@
   .nav-toggle[aria-expanded="true"] span::before{top:0; transform:rotate(45deg)}
   .nav-toggle[aria-expanded="true"] span::after{top:0; transform:rotate(-45deg)}
 
-  /* Mobile spring-in full-card menu */
   .mobile-menu{
     position:fixed; inset:0; z-index:100;
     background:rgba(10,14,23,.88);
@@ -210,8 +209,7 @@
   .card{
     border-radius:var(--r-md);overflow:hidden;display:flex;flex-direction:column;
     transition:transform .55s var(--spring),border-color .4s var(--ease),box-shadow .45s var(--ease);
-    will-change:transform;
-    color:#ffffff;
+    will-change:transform; color:#ffffff;
   }
   @media (hover: hover){
     .card{transform-style:preserve-3d;perspective:1000px}
@@ -261,57 +259,20 @@
   .watch-btn.pop{animation:heartPop .55s var(--spring)}
   @keyframes heartPop{0%{transform:scale(1)}40%{transform:scale(1.45) rotate(-8deg)}70%{transform:scale(.9)}100%{transform:scale(1)}}
 
-  /* ============ CARD BODY — FIXED WHITE TEXT ============ */
-  .card-body{
-    padding:.95rem 1rem 1rem;
-    display:flex;flex-direction:column;gap:.5rem;flex:1;
-    color:#ffffff !important;
-  }
-  .card-top{
-    display:flex;align-items:center;gap:.5rem;
-    font-size:.68rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;
-    color:#ffffff;
-  }
-  .cat-tag{color:#00f0ff !important; font-weight:800}
-  .cond-tag{color:#7ee2a8 !important; font-weight:800}
+  .card-body{padding:.95rem 1rem 1rem;display:flex;flex-direction:column;gap:.5rem;flex:1;color:#ffffff !important}
+  .card-top{display:flex;align-items:center;gap:.5rem;font-size:.68rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#ffffff}
+  .cat-tag{color:#00f0ff !important;font-weight:800}
+  .cond-tag{color:#7ee2a8 !important;font-weight:800}
   .cond-tag.warn{color:#f7bd6b !important}
   .cond-tag.fault{color:#ff8bbd !important}
 
-  .card-title{
-    font-size:.98rem;
-    font-weight:800;
-    letter-spacing:-.015em;
-    line-height:1.3;
-    color:#ffffff !important;
-  }
+  .card-title{font-size:.98rem;font-weight:800;letter-spacing:-.015em;line-height:1.3;color:#ffffff !important}
   .card-specs{display:flex;flex-wrap:wrap;gap:.3rem}
-  .spec-pill{
-    font-size:.68rem;font-weight:600;
-    color:#e6ebf5 !important;
-    background:rgba(255,255,255,.07);
-    border:1px solid rgba(255,255,255,.16);
-    padding:.22rem .5rem;border-radius:999px;
-  }
-  .card-note{
-    font-size:.74rem;
-    color:#cbd5e1 !important;
-    line-height:1.45;
-  }
-  .card-foot{
-    margin-top:auto;padding-top:.75rem;
-    border-top:1px solid rgba(255,255,255,.09);
-    display:flex;align-items:center;justify-content:space-between;gap:.5rem;
-  }
-  .price{
-    font-size:1.15rem;font-weight:900;
-    color:#00f0ff !important;
-    letter-spacing:-.02em;
-  }
-  .price-alt{
-    display:block;font-size:.66rem;font-weight:600;
-    color:#cbd5e1 !important;
-    margin-top:.1rem;
-  }
+  .spec-pill{font-size:.68rem;font-weight:600;color:#e6ebf5 !important;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);padding:.22rem .5rem;border-radius:999px}
+  .card-note{font-size:.74rem;color:#cbd5e1 !important;line-height:1.45}
+  .card-foot{margin-top:auto;padding-top:.75rem;border-top:1px solid rgba(255,255,255,.09);display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+  .price{font-size:1.15rem;font-weight:900;color:#00f0ff !important;letter-spacing:-.02em}
+  .price-alt{display:block;font-size:.66rem;font-weight:600;color:#cbd5e1 !important;margin-top:.1rem}
 
   .btn-sm{padding:.5rem .9rem;border-radius:999px;font-size:.78rem;font-weight:800;color:#051118;background:linear-gradient(135deg,#d6fbff,var(--aqua));border:1px solid rgba(255,255,255,.4);box-shadow:0 4px 14px rgba(0,240,255,.25);transition:transform .35s var(--spring),box-shadow .35s var(--ease);cursor:pointer}
   .btn-sm:hover{transform:translateY(-2px) scale(1.05);box-shadow:0 8px 22px rgba(0,240,255,.4)}
@@ -319,36 +280,160 @@
   .empty{grid-column:1 / -1;text-align:center;padding:2.5rem 1rem;border:1px dashed rgba(255,255,255,.22);border-radius:var(--r-md);color:var(--muted)}
   .empty strong{display:block;color:#fff;font-size:1rem;margin-bottom:.25rem}
 
-  .overlay{position:fixed;inset:0;z-index:100;background:rgba(6,10,18,.6);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);display:flex;align-items:center;justify-content:center;padding:1rem;opacity:0;pointer-events:none;transition:opacity .35s var(--ease)}
-  .overlay.open{opacity:1;pointer-events:auto}
-  .modal{width:100%;max-width:620px;max-height:88vh;overflow-y:auto;padding:1.5rem 1.3rem;transform:translateY(14px) scale(.96);opacity:.6;transition:transform .45s var(--spring),opacity .35s var(--ease); color:#ffffff}
-  .overlay.open .modal{transform:none;opacity:1}
-  .modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin-bottom:.7rem}
-  .modal-head h2{font-size:1.15rem;font-weight:900;line-height:1.25;letter-spacing:-.02em;color:#fff !important}
-  .modal-close{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.08);border:1px solid var(--line);color:var(--ink);display:grid;place-items:center;flex:0 0 auto;transition:transform .35s var(--spring),background .3s;cursor:pointer}
-  .modal-close:hover{transform:rotate(90deg) scale(1.08);background:rgba(255,0,128,.25)}
-  .modal-desc{color:#cbd5e1 !important;font-size:.88rem;margin-bottom:.9rem;line-height:1.55}
-  .specs{width:100%;border-collapse:collapse;font-size:.84rem;margin-bottom:.9rem; color:#fff}
-  .specs tr{border-bottom:1px solid rgba(255,255,255,.08)}
-  .specs tr:last-child{border-bottom:none}
-  .specs td{padding:.5rem .25rem;vertical-align:top}
-  .specs td:first-child{color:#cbd5e1 !important;font-weight:600;width:32%}
-  .specs td:last-child{font-weight:600;color:#ffffff !important}
-  .modal-foot{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap;padding-top:.9rem;border-top:1px solid rgba(255,255,255,.1)}
-  .modal-price{font-size:1.3rem;font-weight:900;color:#00f0ff !important}
-  .buy-row{display:flex;gap:.5rem;flex-wrap:wrap; width:100%}
-  .buy-btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;padding:.65rem 1rem;border-radius:999px;font-size:.82rem;font-weight:800;text-decoration:none;color:#fff !important;background:rgba(255,255,255,.06);border:1px solid var(--line2);transition:transform .35s var(--spring),background .3s,box-shadow .3s; flex:1 1 auto; min-width:0}
-  .buy-btn:hover{transform:translateY(-2px);background:rgba(255,255,255,.1);color:#fff !important}
-  .buy-btn.primary{background:linear-gradient(135deg,#d6fbff,var(--aqua));color:#051118 !important;border-color:rgba(255,255,255,.4);box-shadow:0 6px 18px rgba(0,240,255,.28)}
-  .buy-btn.primary:hover{color:#051118 !important}
-  .buy-btn.ebay{background:linear-gradient(135deg,#ffd3e6,var(--pink));color:#051118 !important;border-color:rgba(255,255,255,.4);box-shadow:0 6px 18px rgba(255,0,128,.28)}
-  .buy-btn.ebay:hover{color:#051118 !important}
+  /* ============================================================
+     MODALS — ID-SCOPED so Bootstrap .modal (display:none) can't hide them
+     ============================================================ */
+  #detailOverlay, #buyOverlay, #shortcutOverlay{
+    position:fixed !important; inset:0 !important;
+    z-index:1000 !important;
+    display:flex !important; align-items:center !important; justify-content:center !important;
+    padding:1rem !important;
+    background:rgba(6,10,18,.78) !important;
+    backdrop-filter:blur(18px) !important; -webkit-backdrop-filter:blur(18px) !important;
+    opacity:0; pointer-events:none;
+    transition:opacity .3s var(--ease);
+  }
+  #detailOverlay.open, #buyOverlay.open, #shortcutOverlay.open{
+    opacity:1 !important; pointer-events:auto !important;
+  }
+
+  /* THE MODAL BOX — ID-scoped, forced display block */
+  #detailOverlay .modal,
+  #buyOverlay .modal,
+  #shortcutOverlay .modal{
+    position:relative !important;
+    display:block !important;            /* ← defeats Bootstrap's .modal { display:none } */
+    top:auto !important; left:auto !important; right:auto !important; bottom:auto !important;
+    z-index:2 !important;
+    width:100% !important; max-width:620px !important;
+    max-height:88vh !important; overflow-y:auto !important;
+    margin:0 !important;
+    padding:1.5rem 1.3rem !important;
+    color:#ffffff !important;
+    background:rgba(16,22,34,.94) !important;
+    backdrop-filter:blur(26px) saturate(180%) !important;
+    -webkit-backdrop-filter:blur(26px) saturate(180%) !important;
+    border:1px solid var(--line2) !important;
+    border-radius:var(--r-lg) !important;
+    box-shadow:0 30px 80px rgba(0,0,0,.6), 0 1px 0 rgba(255,255,255,.35) inset !important;
+    opacity:1 !important;
+    transform:translateY(14px) scale(.96);
+    transition:transform .4s var(--spring) !important;
+    isolation:isolate;
+  }
+  #detailOverlay.open .modal,
+  #buyOverlay.open .modal,
+  #shortcutOverlay.open .modal{
+    transform:none !important;
+  }
+  #detailOverlay .modal > *,
+  #buyOverlay .modal > *,
+  #shortcutOverlay .modal > *{
+    position:relative !important;
+    z-index:3 !important;
+  }
+
+  #detailOverlay .modal-head,
+  #buyOverlay .modal-head,
+  #shortcutOverlay .modal-head{
+    display:flex !important; align-items:flex-start !important; justify-content:space-between !important;
+    gap:1rem !important; margin-bottom:.7rem !important;
+    position:relative !important; z-index:4 !important;
+  }
+  #detailOverlay .modal-head h2,
+  #buyOverlay .modal-head h2,
+  #shortcutOverlay .modal-head h2{
+    font-size:1.15rem !important; font-weight:900 !important; line-height:1.25 !important;
+    letter-spacing:-.02em !important; color:#ffffff !important; margin:0 !important;
+  }
+  #detailOverlay .modal-close,
+  #buyOverlay .modal-close,
+  #shortcutOverlay .modal-close{
+    position:relative !important; z-index:5 !important;
+    display:grid !important; place-items:center !important;
+    width:34px !important; height:34px !important; border-radius:50% !important;
+    background:rgba(255,255,255,.10) !important; border:1px solid var(--line) !important;
+    color:#ffffff !important; flex:0 0 auto !important;
+    transition:transform .35s var(--spring), background .3s !important;
+    cursor:pointer !important;
+  }
+  #detailOverlay .modal-close:hover,
+  #buyOverlay .modal-close:hover,
+  #shortcutOverlay .modal-close:hover{
+    transform:rotate(90deg) scale(1.08) !important;
+    background:rgba(255,0,128,.35) !important;
+  }
+
+  #detailOverlay .modal-desc,
+  #buyOverlay .modal-desc{
+    color:#cbd5e1 !important; font-size:.88rem !important;
+    margin-bottom:.9rem !important; line-height:1.55 !important;
+  }
+  #detailOverlay .specs{
+    width:100% !important; border-collapse:collapse !important;
+    font-size:.84rem !important; margin-bottom:.9rem !important; color:#ffffff !important;
+  }
+  #detailOverlay .specs tr{ border-bottom:1px solid rgba(255,255,255,.08) !important; }
+  #detailOverlay .specs tr:last-child{ border-bottom:none !important; }
+  #detailOverlay .specs td{ padding:.5rem .25rem !important; vertical-align:top !important; }
+  #detailOverlay .specs td:first-child{ color:#cbd5e1 !important; font-weight:600 !important; width:32% !important; }
+  #detailOverlay .specs td:last-child{ font-weight:600 !important; color:#ffffff !important; }
+
+  #detailOverlay .modal-foot,
+  #buyOverlay .modal-desc + .buy-row{
+    display:flex !important; align-items:center !important;
+    justify-content:space-between !important; gap:.75rem !important;
+    flex-wrap:wrap !important; padding-top:.9rem !important;
+    border-top:1px solid rgba(255,255,255,.1) !important;
+  }
+  #detailOverlay .modal-price{ font-size:1.3rem !important; font-weight:900 !important; color:#00f0ff !important; }
+
+  #detailOverlay .buy-row,
+  #buyOverlay .buy-row{
+    display:flex !important; gap:.5rem !important; flex-wrap:wrap !important;
+    width:100% !important; position:relative !important; z-index:4 !important;
+  }
+  #detailOverlay .buy-btn,
+  #buyOverlay .buy-btn{
+    display:inline-flex !important; align-items:center !important; justify-content:center !important;
+    gap:.4rem !important;
+    padding:.65rem 1rem !important; border-radius:999px !important;
+    font-size:.82rem !important; font-weight:800 !important;
+    text-decoration:none !important; color:#ffffff !important;
+    background:rgba(255,255,255,.06) !important;
+    border:1px solid var(--line2) !important;
+    transition:transform .35s var(--spring), background .3s, box-shadow .3s !important;
+    flex:1 1 auto !important; min-width:0 !important; cursor:pointer !important;
+    position:relative !important; z-index:4 !important;
+  }
+  #detailOverlay .buy-btn:hover,
+  #buyOverlay .buy-btn:hover{
+    transform:translateY(-2px) !important;
+    background:rgba(255,255,255,.1) !important;
+    color:#ffffff !important;
+  }
+  #detailOverlay .buy-btn.primary,
+  #buyOverlay .buy-btn.primary{
+    background:linear-gradient(135deg,#d6fbff,var(--aqua)) !important;
+    color:#051118 !important; border-color:rgba(255,255,255,.4) !important;
+    box-shadow:0 6px 18px rgba(0,240,255,.28) !important;
+  }
+  #detailOverlay .buy-btn.primary:hover,
+  #buyOverlay .buy-btn.primary:hover{ color:#051118 !important; }
+  #detailOverlay .buy-btn.ebay,
+  #buyOverlay .buy-btn.ebay{
+    background:linear-gradient(135deg,#ffd3e6,var(--pink)) !important;
+    color:#051118 !important; border-color:rgba(255,255,255,.4) !important;
+    box-shadow:0 6px 18px rgba(255,0,128,.28) !important;
+  }
+  #detailOverlay .buy-btn.ebay:hover,
+  #buyOverlay .buy-btn.ebay:hover{ color:#051118 !important; }
 
   /* WATCHLIST PANEL */
-  .panel{position:fixed;top:0;right:0;height:100vh;width:min(400px,92vw);z-index:200;transform:translateX(100%);transition:transform .45s var(--ease);display:flex;flex-direction:column;border-radius:30px 0 0 30px;background:rgba(16,22,34,.85);backdrop-filter:blur(30px) saturate(180%);-webkit-backdrop-filter:blur(30px) saturate(180%);border:1px solid var(--line);box-shadow:-18px 0 60px rgba(0,0,0,.6)}
+  .panel{position:fixed;top:0;right:0;height:100vh;width:min(400px,92vw);z-index:1100;transform:translateX(100%);transition:transform .45s var(--ease);display:flex;flex-direction:column;border-radius:30px 0 0 30px;background:rgba(16,22,34,.92);backdrop-filter:blur(30px) saturate(180%);-webkit-backdrop-filter:blur(30px) saturate(180%);border:1px solid var(--line);box-shadow:-18px 0 60px rgba(0,0,0,.6)}
   .panel.open{transform:none}
   .panel-head{padding:1rem 1.1rem;border-bottom:1px solid rgba(255,255,255,.1);display:flex;align-items:center;justify-content:space-between}
-  .panel-head h3{font-size:1rem;font-weight:900;color:#fff}
+  .panel-head h3{font-size:1rem;font-weight:900;color:#fff;margin:0}
   .panel-list{flex:1;overflow-y:auto;padding:.75rem;display:flex;flex-direction:column;gap:.55rem}
 
   .saved-item{
@@ -361,7 +446,7 @@
   @keyframes savedIn{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}
   .saved-item img{width:58px;height:58px;object-fit:cover;border-radius:12px;background:rgba(255,255,255,.05);flex:0 0 auto}
   .saved-meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:.2rem}
-  .saved-meta strong{font-size:.84rem;font-weight:800;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical; color:#ffffff !important}
+  .saved-meta strong{font-size:.84rem;font-weight:800;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;color:#ffffff !important}
   .saved-meta .saved-price{font-size:.84rem;color:#00f0ff !important;font-weight:800}
   .saved-meta .saved-cond{font-size:.68rem;color:#cbd5e1 !important;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
   .saved-meta .saved-view{font-size:.72rem;font-weight:700;color:#ff5cae !important;margin-top:.05rem}
@@ -385,13 +470,13 @@
   footer .fmeta{color:#cbd5e1;font-size:.82rem}
   footer a{color:var(--aqua);font-weight:600}
 
-  .toast-wrap{position:fixed;bottom:1.1rem;left:50%;transform:translateX(-50%);z-index:300;display:flex;flex-direction:column;gap:.5rem;align-items:center;pointer-events:none;padding:0 .8rem;width:100%;max-width:420px}
+  .toast-wrap{position:fixed;bottom:1.1rem;left:50%;transform:translateX(-50%);z-index:3000;display:flex;flex-direction:column;gap:.5rem;align-items:center;pointer-events:none;padding:0 .8rem;width:100%;max-width:420px}
   .toast{padding:.7rem 1rem;border-radius:999px;font-size:.84rem;font-weight:700;background:rgba(16,22,34,.92);border:1px solid var(--line2);color:#fff;box-shadow:0 12px 30px rgba(0,0,0,.5);animation:toastIn .35s var(--spring) both;text-align:center}
   .toast.out{animation:toastOut .3s var(--ease) both}
   @keyframes toastIn{from{opacity:0;transform:translateY(10px) scale(.94)}to{opacity:1;transform:none}}
   @keyframes toastOut{to{opacity:0;transform:translateY(8px) scale(.96)}}
 
-  .confetti{position:fixed;inset:0;z-index:250;pointer-events:none;overflow:hidden}
+  .confetti{position:fixed;inset:0;z-index:2500;pointer-events:none;overflow:hidden}
   .confetti span{position:absolute;width:8px;height:14px;border-radius:3px;will-change:transform,opacity;animation:confettiFall linear forwards}
   @keyframes confettiFall{0%{transform:translate3d(0,-20px,0) rotate(0);opacity:1}100%{transform:translate3d(var(--dx,0),110vh,0) rotate(var(--rot,540deg));opacity:0}}
 
@@ -403,7 +488,7 @@
 
   @media (min-width: 576px){
     .grid{grid-template-columns:repeat(2,1fr);gap:1.1rem}
-    .modal-foot{gap:.5rem}
+    #detailOverlay .modal-foot{gap:.5rem !important}
   }
   @media (min-width: 900px){
     .container{padding:1.75rem 1.4rem 5rem}
@@ -424,6 +509,8 @@
   @media (max-width: 700px){
     .liquid{backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%)}
     header.bar{backdrop-filter:blur(20px) saturate(160%);-webkit-backdrop-filter:blur(20px) saturate(160%)}
+    #detailOverlay .modal, #buyOverlay .modal, #shortcutOverlay .modal{padding:1.3rem 1.05rem !important}
+    #detailOverlay .modal-head h2, #buyOverlay .modal-head h2, #shortcutOverlay .modal-head h2{font-size:1.05rem !important}
   }
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation:none !important;transition:none !important;scroll-behavior:auto !important}
@@ -531,7 +618,7 @@
 <div class="kbd-hint"><kbd>/</kbd> search <kbd>?</kbd> shortcuts</div>
 
 <div class="overlay" id="detailOverlay" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
-  <div class="liquid modal">
+  <div class="modal">
     <div class="modal-head">
       <h2 id="detailTitle"></h2>
       <button class="modal-close" data-close-detail aria-label="Close">✕</button>
@@ -541,7 +628,7 @@
 </div>
 
 <div class="overlay" id="buyOverlay" role="dialog" aria-modal="true" aria-labelledby="buyTitle">
-  <div class="liquid modal" style="max-width:480px">
+  <div class="modal" style="max-width:480px">
     <div class="modal-head">
       <h2 id="buyTitle">Buy this item</h2>
       <button class="modal-close" data-close-buy aria-label="Close">✕</button>
@@ -557,7 +644,7 @@
 </div>
 
 <div class="overlay" id="shortcutOverlay" role="dialog" aria-modal="true" aria-labelledby="shortcutTitle">
-  <div class="liquid modal" style="max-width:420px">
+  <div class="modal" style="max-width:420px">
     <div class="modal-head">
       <h2 id="shortcutTitle">Shortcuts</h2>
       <button class="modal-close" data-close-shortcut aria-label="Close">✕</button>
@@ -878,6 +965,7 @@
     searchTimer = setTimeout(function () { state.search = v.trim(); renderGrid(); }, 120);
   });
 
+  /* ============ MODAL LOGIC (fixed with force-style for display:block) ============ */
   var detailOverlay = document.getElementById("detailOverlay");
   var detailTitle = document.getElementById("detailTitle");
   var detailBody = document.getElementById("detailBody");
@@ -902,6 +990,9 @@
         '</div>' +
       '</div>';
     detailOverlay.classList.add("open");
+    // Also force inline display on the modal box to be 100% sure it's visible
+    var modalBox = detailOverlay.querySelector(".modal");
+    if (modalBox) modalBox.style.setProperty("display", "block", "important");
     document.body.style.overflow = "hidden";
     pushRecent(id);
     detailBody.querySelector("[data-buy]").addEventListener("click", function () { openBuy(id); });
@@ -927,6 +1018,8 @@
     var body = encodeURIComponent("Hi ReByte, I'm interested in the " + p.title + " ($" + formatPrice(p.price) + ").");
     buyEmail.href = "mailto:rebyteofficial@gmail.com?subject=" + subject + "&body=" + body;
     buyOverlay.classList.add("open");
+    var modalBox = buyOverlay.querySelector(".modal");
+    if (modalBox) modalBox.style.setProperty("display", "block", "important");
   }
   buyOverlay.addEventListener("click", function (e) { if (e.target === buyOverlay || e.target.hasAttribute("data-close-buy")) buyOverlay.classList.remove("open"); });
 
